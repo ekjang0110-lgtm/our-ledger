@@ -15,7 +15,7 @@ export function buildCtx(data) {
     let billMonth = r.pay_due ? r.pay_due.slice(0, 7) : addMonth(useMonth, 1 + ((num(c.period_start) > 1 && day >= num(c.period_start)) ? 1 : 0));
     const K = num(r.inst_months); const auto = K > 1 && r.used_date >= autoFrom && num(r.amount) > 0;
     const later = auto ? Math.floor(r.amount / K) : 0; const first = auto ? r.amount - later * (K - 1) : 0;
-    const onnuri = Math.max(0, Math.min(num(r.onnuri), num(r.amount))), settle = 0; // 정산 기능 제거(2026-12-24): 예전 정산 금액은 더 이상 빼지 않는다
+    const onnuri = Math.max(0, Math.min(num(r.onnuri), num(r.amount))), settle = num(r.settle);
     const billAmt = num(r.amount) - onnuri, prepaidEff = Math.max(0, Math.min(num(r.prepaid), billAmt));
     const resale = r.category === '리셀';
     // 반영액(예산): 할부는 월 납입액만, 정산 받을 돈·개인 온누리 사용분은 빼고, 리셀은 예산에서 제외
