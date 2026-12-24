@@ -105,8 +105,8 @@ function progressBox(s, m) {
   const bar = (r, cls) => `<span class="pg-bar"><i class="${cls}" style="width:${Math.min(100, Math.round(r * 100))}%"></i>${r > 1 ? '<em class="over"></em>' : ''}</span>`;
   return `<div class="progbox"><div class="as-h"><span class="nolink">이달 진행</span><small>${s.daysLeft > 0 ? `남은 ${s.daysLeft}일` : '마감'}</small></div>
     <div class="pg"><span class="pg-l">날짜</span>${bar(dRate, 'd')}<b>${passed} / ${dim}일</b></div>
-    <div class="pg"><span class="pg-l">공동 예산</span>${bar(bRate, fast ? 'b warn' : 'b')}<b class="${bRate > 1 ? 'neg' : ''}">${Math.round(bRate * 100)}%</b></div>
-    <p class="pg-note">${s.daysLeft > 0 ? (fast ? `날짜보다 예산이 빨리 줄고 있어요 · 남은 공동 변동예산 하루 ${won(perDay)}` : `날짜 속도 안쪽이에요 · 남은 공동 변동예산 하루 ${won(perDay)}`) : `공동 변동예산 ${won(s.sharedActual)} / ${won(s.sharedBudget)}`}</p></div>`;
+    ${!s.sharedBudget ? `<p class="pg-note">예산 없이 실비로 보는 달이에요 · 공동 변동지출 ${won(s.sharedActual)}</p></div>` : `<div class="pg"><span class="pg-l">공동 예산</span>${bar(bRate, fast ? 'b warn' : 'b')}<b class="${bRate > 1 ? 'neg' : ''}">${Math.round(bRate * 100)}%</b></div>
+    <p class="pg-note">${s.daysLeft > 0 ? (fast ? `날짜보다 예산이 빨리 줄고 있어요 · 남은 공동 변동예산 하루 ${won(perDay)}` : `날짜 속도 안쪽이에요 · 남은 공동 변동예산 하루 ${won(perDay)}`) : `공동 변동예산 ${won(s.sharedActual)} / ${won(s.sharedBudget)}`}</p></div>`}`;
 }
 function allowStrip(s) {
   const ps = (s.persons || []).filter(p => s.allowance[p] && s.allowance[p].budget); if (!ps.length) return '';
@@ -134,7 +134,7 @@ function breakdownModal(kind) {
       ${group('할부 월 납입 (이전 구매분)', R.spent.inst, inst.map(i => line(`${who(i.person)}${esc(i.name)}`, i.amount, `${esc(i.card)} · ${i.nth}/${i.K}회 · 총 ${won(i.total)}`)).join(''))}
       ${group('통장 지출', R.spent.bank, bank.map(b => line(esc(b.memo), C.num(b.withdrawal) - C.num(b.deposit), `${b.tx_date.slice(5).replace('-', '/')} · ${esc(b.category)}`)).join(''))}`;
   } else if (kind === 'remain') {
-    html = `<h2>${mo}월 남은 예산 ${won(R.remain.total)}원</h2><p class="muted small">이번 달에 아직 더 쓸 수 있는 예산입니다(공동 ${won(R.remain.variable + R.remain.fixedCard)}${R.remain.meal ? ` + 용돈 ${won(R.remain.meal)}` : ''}). 홈의 "남는 돈"에는 이 금액이 포함돼 있고, 다 쓰면 "예산 다 쓰면" 금액이 됩니다. 예산을 넘긴 항목은 0으로 봅니다.</p>
+    html = `<h2>${mo}월 ${s.sharedBudget ? '남은 예산' : '결제 예정 고정지출'} ${won(R.remain.total)}원</h2><p class="muted small">이번 달에 아직 더 쓸 수 있는 예산입니다(공동 ${won(R.remain.variable + R.remain.fixedCard)}${R.remain.meal ? ` + 용돈 ${won(R.remain.meal)}` : ''}). 홈의 "남는 돈"에는 이 금액이 포함돼 있고, 다 쓰면 "예산 다 쓰면" 금액이 됩니다. 예산을 넘긴 항목은 0으로 봅니다.</p>
       ${group('변동지출', R.remain.variable, s.variable.map(v => line(esc(v.cat), Math.max(0, v.budget - v.actual), `예산 ${won(v.budget)} · 사용 ${won(v.actual)}${v.actual > v.budget ? ' · ▲ 초과' : ''}`)).join(''), true)}
       ${group('용돈 (카드로 쓰는 예산)', R.remain.meal, s.persons.filter(p => s.allowance[p].cardBudget).map(p => { const a = s.allowance[p]; return line(`${who(p)}${p} 용돈`, Math.max(0, a.cardBudget - a.used), `카드 예산 ${won(a.cardBudget)}${a.viaCard && a.meal ? ` (기본 ${won(a.cardBudget - a.meal)} + 식대 ${won(a.meal)})` : ''} · 사용 ${won(a.used)}`); }).join(''), true)}
       ${group('아직 결제 안 된 고정(카드)', R.remain.fixedCard, s.fixedCard.filter(f => f.status === '대기').map(f => line(`${who(f.person)}${esc(f.name)}`, f.budget, esc(f.card || ''))).join(''), true)}`;
@@ -248,7 +248,7 @@ function viewHome() {
     [ck.fixedWaiting, '고정(카드) 결제 대기', `${ck.fixedWaiting}건`, '이번 달 결제가 아직 안 잡힌 고정 항목', '#/fixed', 'fixedwait'], [ck.billsMissing, '청구서 미입력', `${ck.billsMissing}건`, '카드사 청구 금액을 넣어 주세요', '#/bills', 'billmissing'], [ck.billsOver, '청구액이 승인보다 큼', `${ck.billsOver}건`, '빠진 카드 내역이 있는지 확인', '#/bills', 'billover'],
     [ck.newInstallments, '이번 달 새 할부 결제', `${ck.newInstallments}건`, '할부로 결제한 건이 맞는지 확인(다음 달부터 나눠 청구)', '#/cards', 'inst', 'inst'], [ck.carryAdvance, '이월 중인 가불', `${won(ck.carryAdvance)}원`, '다음 달 용돈에서 차감 예정', '', '']].filter(t => t[0]);
   const alRow = (label, f, cls = '') => `<tr class="${cls}"><td>${label}</td>${s.persons.map(p => `<td class="r">${f(s.allowance[p])}</td>`).join('')}</tr>`;
-  const R = s.result; const parts = [['고정 이체', R.spent.fixedCash, 'a'], ['카드 사용', R.spent.card, 'b'], ['할부 납입', R.spent.inst, 'd'], ['통장 지출', R.spent.bank, 'f'], ['남은 예산', R.remain.total, 'c']].filter(p => p[1] > 0);
+  const R = s.result; const parts = [['고정 이체', R.spent.fixedCash, 'a'], ['카드 사용', R.spent.card, 'b'], ['할부 납입', R.spent.inst, 'd'], ['통장 지출', R.spent.bank, 'f'], [s.sharedBudget ? '남은 예산' : '결제 예정 고정지출', R.remain.total, 'c']].filter(p => p[1] > 0);
   const vRate = s.sharedBudget ? s.sharedActual / s.sharedBudget : null; const unsettled = C.unsettled(S.ctx);
   const cf = s.cashflow; let marked = false;
   // 지난 실제 내역은 접어 두고, 지금 잔액부터 앞으로의 흐름이 먼저 보이게 한다 (펼치면 바로 확인)
@@ -259,22 +259,22 @@ function viewHome() {
   const tlRows = cf.rows.map(t => { let pre = ''; if (!marked && !t.actual && cf.rows.some(r => r.actual)) { marked = true; pre = fold ? `<tr class="sum nowbal"><td></td><td>지금 잔액 <small class="muted">${cvLabel}까지 실제 통장</small></td><td></td><td></td><td class="r"><b class="${lastAct.bal < 0 ? 'neg' : ''}">${won(lastAct.bal)}</b></td></tr><tr class="today"><td colspan="5">▼ 앞으로 예정</td></tr>` : `<tr class="today"><td colspan="5">${cvLabel ? `${cvLabel}까지 실제 통장 내역` : ''} ▼ 아래는 앞으로 예정</td></tr>`; }
     const det = t.detail ? `<br><small class="muted">${t.detail.map(d => `${esc(d.name)} ${won(d.amount)}`).join(' · ')}</small>` : t.note ? `<br><small class="muted">${esc(t.note)}</small>` : '';
     return `${pre}<tr class="${t.actual ? 'past' : ''}${t.actual && fold ? ' cfpast' : ''} ${t.next ? 'nextpay' : ''}"><td class="r">${t.day}일</td><td>${t.actual ? `<span class="src">실제</span>${t.category ? tag(t.category, 'cat') + ' ' : tag('! 미분류', 'warn') + ' '}` : t.estimated ? '<span class="src est">예정·승인기준</span>' : '<span class="src est">예정</span>'}${who(t.person)}${esc(t.label)}${det}</td><td class="r pos">${t.inn ? '+' + won(t.inn) : ''}</td><td class="r">${t.out ? '−' + won(t.out) : ''}</td><td class="r">${t.bal === null ? '' : `<b class="${t.bal < 0 ? 'neg' : ''}">${t.bal < 0 ? '▲ ' : ''}${won(t.bal)}</b>`}</td></tr>`; }).join('');
-  const vrow = (name, sub, actual, budget, perDay) => { const left = budget - actual; return `<div class="vrow"><div class="vhead"><b>${name}</b><span><b>${won(actual)}</b> <small>/ ${won(budget)}</small></span></div>${bar(actual, budget)}<div class="vfoot"><span>${left < 0 ? tag(`▲ 초과 ${won(-left)}`, 'over') : `남음 ${won(left)}`}${sub ? ` · ${sub}` : ''}</span><span>${perDay === null || perDay === undefined ? '' : `하루 ${won(perDay)}`}</span></div></div>`; };
+  const vrow = (name, sub, actual, budget, perDay) => { if (!budget) return `<div class="vrow"><div class="vhead"><b>${name}</b><span><b>${won(actual)}</b> <small>실비</small></span></div>${sub ? `<div class="vfoot"><span>${sub}</span><span></span></div>` : ''}</div>`; const left = budget - actual; return `<div class="vrow"><div class="vhead"><b>${name}</b><span><b>${won(actual)}</b> <small>/ ${won(budget)}</small></span></div>${bar(actual, budget)}<div class="vfoot"><span>${left < 0 ? tag(`▲ 초과 ${won(-left)}`, 'over') : `남음 ${won(left)}`}${sub ? ` · ${sub}` : ''}</span><span>${perDay === null || perDay === undefined ? '' : `하루 ${won(perDay)}`}</span></div></div>`; };
   return `
   <section class="hero hero2">
-    <div class="hero-l"><div class="hero-main"><span>${mo}월 ${R.open ? '지금 ' : ''}남는 돈 <small>${R.open ? '(남은 예산 포함 · 카드는 쓴 달 기준)' : '(카드는 쓴 달 기준)'}</small></span><b class="${R.leftNow < 0 ? 'neg' : ''}">${R.leftNow < 0 ? '▲ ' : ''}${won(R.leftNow)}<small>원</small></b><em>${R.open ? `남은 예산 ${won(R.remain.total)}을 다 쓰면 <b class="${s.canSave < 0 ? 'negt' : ''}">${s.canSave < 0 ? '▲ ' : ''}${won(s.canSave)}</b>` : '이 달 확정 실적'}</em></div>
+    <div class="hero-l"><div class="hero-main"><span>${mo}월 ${R.open ? '지금 ' : ''}남는 돈 <small>${R.open ? (s.sharedBudget ? '(남은 예산 포함 · 카드는 쓴 달 기준)' : '(카드는 쓴 달 기준)') : '(카드는 쓴 달 기준)'}</small></span><b class="${R.leftNow < 0 ? 'neg' : ''}">${R.leftNow < 0 ? '▲ ' : ''}${won(R.leftNow)}<small>원</small></b><em>${R.open ? `${s.sharedBudget ? '남은 예산' : '결제 예정 고정지출'} ${won(R.remain.total)}${s.sharedBudget ? '을 다 쓰면' : '이 나가면'} <b class="${s.canSave < 0 ? 'negt' : ''}">${s.canSave < 0 ? '▲ ' : ''}${won(s.canSave)}</b>` : '이 달 확정 실적'}</em></div>
     <div class="flow ${R.open ? 'n5' : 'n3'}"><div class="tap" data-act="breakdown" data-k="income" role="button" tabindex="0"><span>수입 ›</span><b>${won(s.income)}</b><small>급여 ${won(s.incomePlan)}${s.side ? ` + 부수입 ${won(s.side)}` : ''}</small></div><i>−</i>
       <div class="tap" data-act="breakdown" data-k="spent" role="button" tabindex="0"><span>쓴 돈 ›</span><b>${won(R.spent.total)}</b><small>고정 + 카드 사용 + 할부 + 통장</small></div><i>=</i>
-      <div class="hl"><span>남는 돈${R.open ? ' (예산 포함)' : ''}</span><b>${won(R.leftNow)}</b><small>${R.open ? '지금까지 쓴 돈만 뺀 금액' : '저축·상환 여력'}</small></div>${R.open ? `<i>−</i>
-      <div class="tap" data-act="breakdown" data-k="remain" role="button" tabindex="0"><span>남은 예산 ›</span><b>${won(R.remain.total)}</b><small>공동 ${won(R.remain.variable + R.remain.fixedCard)}${R.remain.meal ? ` · 용돈 ${won(R.remain.meal)}` : ''}</small></div><i>=</i>
-      <div><span>예산 다 쓰면</span><b class="${s.canSave < 0 ? 'negt' : ''}">${won(s.canSave)}</b><small>예산 잔액 제외 · 저축·상환 여력</small></div>` : ''}</div>
+      <div class="hl"><span>남는 돈${R.open && s.sharedBudget ? ' (예산 포함)' : ''}</span><b>${won(R.leftNow)}</b><small>${R.open ? '지금까지 쓴 돈만 뺀 금액' : '저축·상환 여력'}</small></div>${R.open ? `<i>−</i>
+      <div class="tap" data-act="breakdown" data-k="remain" role="button" tabindex="0"><span>${s.sharedBudget ? '남은 예산' : '결제 예정 고정지출'} ›</span><b>${won(R.remain.total)}</b><small>공동 ${won(R.remain.variable + R.remain.fixedCard)}${R.remain.meal ? ` · 용돈 ${won(R.remain.meal)}` : ''}</small></div><i>=</i>
+      <div><span>${s.sharedBudget ? '예산 다 쓰면' : '고정 결제 후'}</span><b class="${s.canSave < 0 ? 'negt' : ''}">${won(s.canSave)}</b><small>${s.sharedBudget ? '예산 잔액 제외 · ' : ''}저축·상환 여력</small></div>` : ''}</div>
     <div class="hero-bar"><div class="stack" role="img" aria-label="수입 대비 지출 구성">${parts.map(p => `<i class="sg-${p[2]}" style="flex:${p[1]}"></i>`).join('')}${s.canSave > 0 ? `<i class="sg-g" style="flex:${s.canSave}"></i>` : ''}</div>
-    <div class="legend">${parts.map(p => `<span><i class="sg-${p[2]}"></i>${p[0]} <b>${won(p[1])}</b></span>`).join('')}${s.canSave > 0 ? `<span><i class="sg-g"></i>${R.open ? '예산 다 쓰면 남는 돈' : '남는 돈'} <b>${won(s.canSave)}</b></span>` : ''}</div></div></div>
+    <div class="legend">${parts.map(p => `<span><i class="sg-${p[2]}"></i>${p[0]} <b>${won(p[1])}</b></span>`).join('')}${s.canSave > 0 ? `<span><i class="sg-g"></i>${R.open ? (s.sharedBudget ? '예산 다 쓰면 남는 돈' : '고정 결제 후 남는 돈') : '남는 돈'} <b>${won(s.canSave)}</b></span>` : ''}</div></div></div>
     <div class="hero-r">${allowStrip(s)}${progressBox(s, m)}</div>
   </section>
   <div class="kpis four">
     ${kpi('모임통장 예상 월말', cf.end === null ? '-' : won(cf.end), cf.nextSalary ? `다음 달 월급 ${won(cf.nextSalary)} 포함 · 빼면 <b>${won(cf.end - cf.nextSalary)}</b>` : !cf.tracked ? '기초잔액 기준일 이전 달' : `월초 ${won(cf.start)} · 월중 최저 ${won(cf.low)}`, cf.end < 0 || cf.low < 0 ? 'neg' : '')}
-    ${kpi('공동 변동지출 사용', `${won(s.sharedActual)}`, `예산 ${won(s.sharedBudget)} 중 ${pct(vRate)} · 남은 ${s.daysLeft}일 (식대 제외)`, vRate > 1 ? 'neg' : '')}
+    ${kpi('공동 변동지출 사용', `${won(s.sharedActual)}`, s.sharedBudget ? `예산 ${won(s.sharedBudget)} 중 ${pct(vRate)} · 남은 ${s.daysLeft}일 (식대 제외)` : `예산 없이 실비 · 남은 ${s.daysLeft}일`, vRate > 1 ? 'neg' : '')}
     ${kpi('고정지출 이체', `${s.fixedCash.filter(f => f.done).length} / ${s.fixedCash.length} 완료`, `합계 ${won(s.fixedCashTotal)} · <a href="#/fixed">고정지출 보기</a>`)}
     ${kpi('목표 달성률', pct(g.rate), `${won(g.achieved)} / ${won((S.ctx.goals || {}).target)}`)}
   </div>
@@ -290,7 +290,7 @@ function viewHome() {
     <tr class="sum"><td>합계</td><td class="hide-s"></td><td class="hide-s"></td><td class="r">${won(s.needTotal)}</td><td></td></tr></tbody></table>
     <p class="muted small">장부 잔액(오늘): ${s.balances.map(b => `${esc(b.account)} ${won(b.balance)}`).join(' · ')} · 월말 대출 잔액 ${won(s.loanTotal)}</p>`)}
   </div><div class="col">
-  ${sec('변동지출 · 용돈', `<div class="vlist">${s.variable.map(v => vrow(esc(v.cat), '', v.actual, v.budget, v.perDay)).join('')}
+  ${sec('변동지출 · 용돈', `<div class="vlist">${s.variable.filter(v => v.budget || v.actual || !/식대$/.test(v.cat)).map(v => vrow(esc(v.cat), '', v.actual, v.budget, v.perDay)).join('')}
     ${s.persons.map(p => { const a = s.allowance[p]; return vrow(`${who(p)}${p} 용돈`, [a.meal ? `기본 ${won(a.base)} + 식대 ${won(a.meal)}` : '', a.deducted ? `지난달 가불 ${won(a.deducted)} 차감` : '', a.viaCard ? '카드로 사용' : ''].filter(Boolean).join(' · '), a.used + a.advance + a.deducted, a.budget, null); }).join('')}</div>
     <table class="tbl mt"><tbody>
     ${s.persons.filter(p => s.allowance[p].advance).map(p => `<tr><td>${who(p)}${p} 가불 <small class="muted">다음 달 용돈에서 차감</small></td><td class="r">${won(s.allowance[p].advance)}</td></tr>`).join('')}
