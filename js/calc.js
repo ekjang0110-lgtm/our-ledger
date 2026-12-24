@@ -58,10 +58,12 @@ const bankCat = (ctx, m, cat) => sum(ctx.bank.filter(b => b.tx_date.slice(0, 7) 
 // 용돈: 카드 분류는 '용돈' 하나. 예산 = 기본 용돈(현금 이체) + 식대 예산(예: 은경식대, 카드로 씀).
 // 이체액 = 기본 − (전월 카드 용돈 중 식대 예산을 넘은 금액) − 전월 가불 − 이월 가불. 예산을 넘겨 쓴 금액은 개인 부담(이월 없음), 못 갚은 가불만 이월.
 export const mealCat = person => `${person}식대`;
+// 고정지출(현금) 항목의 '종료월'(until)이 지나면 그 달부터 계산에서 뺀다 (예: 용돈·교통비를 당분간 없앨 때)
+export const liveIn = (f, m) => !f.until || m <= f.until;
 export function allowance(ctx, person, m) {
   const key = `al:${person}:${m}`; if (ctx.memo[key]) return ctx.memo[key];
   const master = ctx.master; const start = master.start_month || m;
-  const alItems = (master.fixed_cash || []).filter(f => f.allowance && f.person === person); const base = sum(alItems, f => f.amount);
+  const alItems = (master.fixed_cash || []).filter(f => f.allowance && f.person === person && liveIn(f, m)); const base = sum(alItems, f => f.amount); const off = !alItems.length;
   const viaCard = alItems.some(f => f.via_card); // 이체 없이 카드로 쓰는 용돈(식대처럼 카드 예산에서 차감)
   const meal = budgetFor(master, m, mealCat(person));
   const used = cardCat(ctx, m, '용돈', person), advance = cardCat(ctx, m, '용돈가불', person);
@@ -71,7 +73,7 @@ export function allowance(ctx, person, m) {
     if (master.allowance_deduct_card !== false) prevUsed = cardCat(ctx, pm, '용돈', person);
     prevAdvance = cardCat(ctx, pm, '용돈가불', person); prevCarry = monthDiff(start, pm) >= 0 ? allowance(ctx, person, pm).carryOver : 0;
   }
-  const cardDeduct = Math.max(0, prevUsed - prevMeal), afterCard = Math.max(0, base - cardDeduct), advDue = prevAdvance + prevCarry;
+  const cardDeduct = off ? 0 : Math.max(0, prevUsed - prevMeal), afterCard = Math.max(0, base - cardDeduct), advDue = off ? 0 : prevAdvance + prevCarry;
   const pay = Math.max(0, afterCard - advDue), transfer = viaCard ? 0 : pay;
   return ctx.memo[key] = { person, base, meal, budget: base + meal, viaCard, cardBudget: meal + (viaCard ? pay : 0), used, advance, prevUsed, prevMeal, cardDeduct, prevAdvance, prevCarry, target: cardDeduct + advDue, transfer, deducted: base - pay,
     prevOver: Math.max(0, cardDeduct - base), carryOver: Math.max(0, advDue - afterCard), over: Math.max(0, used - base - meal) };
@@ -86,7 +88,7 @@ export function accountBalance(ctx, name, untilExclusive) {
 export function loanBalance(loan, m) { return Math.max(0, num(loan.balance) - sum(Object.entries(loan.plan || {}).filter(([k]) => k > (loan.base_month || '') && k <= m), ([, v]) => v)); }
 
 export function monthSummary(ctx, m, today = todayStr()) {
-  const master = ctx.master; const persons = [...new Set((master.fixed_cash || []).filter(f => f.allowance).map(f => f.person))];
+  const master = ctx.master; const persons = [...new Set((master.fixed_cash || []).filter(f => f.allowance && liveIn(f, m)).map(f => f.person))];
   const al = Object.fromEntries(persons.map(p => [p, allowance(ctx, p, m)]));
   const rowsM = ctx.rows.filter(r => r.useMonth === m);
   // 수입
@@ -95,7 +97,7 @@ export function monthSummary(ctx, m, today = todayStr()) {
   const side = -bankCat(ctx, m, '부수입');
   const salaryActual = -bankCat(ctx, m, '급여');
   // 고정(현금)
-  const fixedCash = (master.fixed_cash || []).map(f => {
+  const fixedCash = (master.fixed_cash || []).filter(f => liveIn(f, m)).map(f => {
     const transfer = f.allowance ? (al[f.person] ? al[f.person].transfer : num(f.amount)) : num(f.amount);
     const done = ctx.bank.some(b => b.tx_date.slice(0, 7) === m && b.fixed && b.memo === f.name);
     const viaCard = !!(f.allowance && al[f.person] && al[f.person].viaCard);
@@ -313,9 +315,9 @@ export function cashFlow(ctx, m, today = todayStr()) {
   const master = ctx.master, MAIN = '모임통장', flow = master.flow || {}, dim = daysIn(m), cur = today.slice(0, 7);
   const fixedDay = Math.min(num(flow.fixed_day) || 2, dim), cardDay = Math.min(num(flow.card_day) || 10, dim);
   const opening = (master.opening_date || '0000-00').slice(0, 7); const tracked = m >= opening;
-  const persons = [...new Set((master.fixed_cash || []).filter(f => f.allowance).map(f => f.person))];
+  const persons = [...new Set((master.fixed_cash || []).filter(f => f.allowance && liveIn(f, m)).map(f => f.person))];
   const al = Object.fromEntries(persons.map(p => [p, allowance(ctx, p, m)]));
-  const fixed = (master.fixed_cash || []).map(f => ({ ...f, transfer: f.allowance ? (al[f.person] ? al[f.person].transfer : num(f.amount)) : num(f.amount) })).filter(f => f.transfer);
+  const fixed = (master.fixed_cash || []).filter(f => liveIn(f, m)).map(f => ({ ...f, transfer: f.allowance ? (al[f.person] ? al[f.person].transfer : num(f.amount)) : num(f.amount) })).filter(f => f.transfer);
   const plan = [];
   // 전월 말에 미리 들어오는 급여(영민)는 이번 달 1일 수입으로 본다
   const hasEarly = (master.incomes || []).some(i => i.early && i.account === MAIN);
