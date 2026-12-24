@@ -77,7 +77,7 @@ export function demoStore(seed) {
     async membership() { return { household: { id: 'demo', name: '데모 가계부', invite_code: 'DEMO', max_members: 2 }, members: [{ user_id: 'demo', display_name: '은경' }], me: { user_id: 'demo', display_name: '은경' } }; },
     async create() { }, async join() { },
     async loadAll() { return structuredClone(db); },
-    async saveDoc(k, v, force) { if (!force && dver[k] !== (seen[k] || 0)) { seen[k] = dver[k]; const err = new Error('다른 곳에서 먼저 저장했습니다.'); err.conflict = { value: structuredClone(db.docs[k]), updated_by: 'peer' }; throw err; } db.docs[k] = structuredClone(v); dver[k] = (dver[k] || 0) + 1; seen[k] = dver[k]; },
+    async saveDoc(k, v, force) { if (!force && (dver[k] || 0) !== (seen[k] || 0)) { seen[k] = dver[k]; const err = new Error('다른 곳에서 먼저 저장했습니다.'); err.conflict = { value: structuredClone(db.docs[k]), updated_by: 'peer' }; throw err; } db.docs[k] = structuredClone(v); dver[k] = (dver[k] || 0) + 1; seen[k] = dver[k]; },
     // 시험용: 다른 사람이 저장한 것처럼 문서를 바꾼다
     _peerEdit(k, fn) { fn(db.docs[k]); dver[k] = (dver[k] || 0) + 1; },
     // 데모: 같은 브라우저의 다른 탭과 BroadcastChannel로 접속 상태·변경 알림을 흉내 낸다

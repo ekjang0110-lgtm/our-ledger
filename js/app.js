@@ -1,5 +1,5 @@
-import * as C from './calc.js?v=30';
-import { supabaseStore, demoStore } from './store.js?v=30';
+import * as C from './calc.js?v=32';
+import { supabaseStore, demoStore } from './store.js?v=32';
 import { gridFromBuffer, parseGrid, pickCard, cardKey, parseTossGrid } from './parse.js?v=30';
 import { decryptOffice, isEncryptedOffice } from './decrypt.js?v=30';
 import { bioAvailable, bioEnabled, bioEnable, bioDisable, bioUnlock, bioAsked, markAsked } from './biolock.js?v=30';
@@ -244,7 +244,7 @@ function viewHome() {
   const m = S.month, s = C.monthSummary(S.ctx, m), g = C.goalTracker(S.ctx), ms = master();
   if (!ms.cards) return `<section class="card empty">아직 데이터가 없습니다. <a href="#/more/data">데이터 관리</a>에서 이관 파일을 가져와 주세요.</section>`;
   const closed = S.data.closes.find(c => c.month === m); const ck = s.check; const mo = Number(m.slice(5)); const today = C.todayStr(); const isCur = today.slice(0, 7) === m, td = Number(today.slice(8));
-  const todo = [[ck.unclassified, '미분류 카드', `${ck.unclassified}건`, '카테고리를 고른 뒤 한 번에 반영하세요', '#/cards', 'un', 'un'], [ck.bankReview, '통장 미분류', `${ck.bankReview}건`, '분류가 비어 있는 통장 거래', '#/bank', 'bankun'], [ck.unsettled, '정산 미수', `${ck.unsettled}건`, '아직 돌려받지 못한 돈', '#/cards', 'settle', 'settle'],
+  const todo = [[ck.unclassified, '미분류 카드', `${ck.unclassified}건`, '카테고리를 고른 뒤 한 번에 반영하세요', '#/cards', 'un', 'un'], [ck.bankReview, '통장 미분류', `${ck.bankReview}건`, '분류가 비어 있는 통장 거래', '#/bank', 'bankun'],
     [ck.fixedWaiting, '고정(카드) 결제 대기', `${ck.fixedWaiting}건`, '이번 달 결제가 아직 안 잡힌 고정 항목', '#/fixed', 'fixedwait'], [ck.billsMissing, '청구서 미입력', `${ck.billsMissing}건`, '카드사 청구 금액을 넣어 주세요', '#/bills', 'billmissing'], [ck.billsOver, '청구액이 승인보다 큼', `${ck.billsOver}건`, '빠진 카드 내역이 있는지 확인', '#/bills', 'billover'],
     [ck.newInstallments, '이번 달 새 할부 결제', `${ck.newInstallments}건`, '할부로 결제한 건이 맞는지 확인(다음 달부터 나눠 청구)', '#/cards', 'inst', 'inst'], [ck.carryAdvance, '이월 중인 가불', `${won(ck.carryAdvance)}원`, '다음 달 용돈에서 차감 예정', '', '']].filter(t => t[0]);
   const alRow = (label, f, cls = '') => `<tr class="${cls}"><td>${label}</td>${s.persons.map(p => `<td class="r">${f(s.allowance[p])}</td>`).join('')}</tr>`;
@@ -340,8 +340,7 @@ function cardRows() {
 // 미분류 건의 선택 상태(저장 전). 처음 볼 때 자동분류 제안을 미리 선택해 둔다.
 // 단계 선택값 → 저장할 값. 규칙이 '정산 대상'이면 전액 정산·메모·이름까지 같이 넣는다(한 번 고르면 해제)
 function stagePatch(r, st) {
-  const p = { category: st.category || '', fixed: !!st.fixed, label: st.fixed && st.label ? st.label : (st.settle && st.label ? st.label : (r.label || '')), memo: st.memo !== undefined ? st.memo.trim() : (r.memo || (st.settle ? st.ruleMemo || '' : '')) };
-  if (st.settle && st.auto && !(r.settle > 0)) { p.settle = r.amount; p.settle_done = false; }
+  const p = { category: st.category || '', fixed: !!st.fixed, label: st.fixed && st.label ? st.label : (r.label || ''), memo: st.memo !== undefined ? st.memo.trim() : (r.memo || '') };
   return p;
 }
 function stageOf(r) {
@@ -376,7 +375,7 @@ function viewCards() {
       <input class="stmemo" data-id="${r.id}" placeholder="메모" maxlength="200" autocomplete="off" value="${esc(st.memo !== undefined ? st.memo : (r.memo || ''))}"></div>`; };
   return `<section class="card"><div class="row gap wrap"><label class="btn">카드사 파일 올리기<input type="file" id="cardfiles" accept=".xls,.xlsx,.html" multiple hidden></label><button class="btn ghost" data-act="cardNew">직접 추가</button><a class="link" href="#/more/master">자동분류 규칙</a></div>
     <p class="muted small">카드사에서 받은 이용내역 파일을 그대로 올리세요(여러 개 가능). 카드를 자동 인식하고 새 건만 추가하며, 취소·매입 상태는 갱신합니다.</p><div id="uploadResult"></div></section>
-  <div class="filters"><div class="chips scroll">${chip('kind', '', '전체', nK(''))}${chip('kind', 'un', '미분류', nK('un'))}${chip('kind', 'fixed', '고정', nK('fixed'))}${cats.map(c => chip('kind', c, c, nK(c))).join('')}${chip('kind', 'inst', '할부', nK('inst'))}${chip('kind', 'settle', '정산', nK('settle'))}${chip('kind', 'onnuri', '온누리', nK('onnuri'))}</div>
+  <div class="filters"><div class="chips scroll">${chip('kind', '', '전체', nK(''))}${chip('kind', 'un', '미분류', nK('un'))}${chip('kind', 'fixed', '고정', nK('fixed'))}${cats.map(c => chip('kind', c, c, nK(c))).join('')}${chip('kind', 'inst', '할부', nK('inst'))}${chip('kind', 'onnuri', '온누리', nK('onnuri'))}</div>
   <div class="chips scroll">${chip('card', '', '전체 카드', inKind.length)}${(ms.cards || []).map(c => chip('card', c.name, c.name, inKind.filter(r => r.card === c.name).length)).join('')}</div></div>
   <section class="card flush"><div class="listhead">${(() => { const sel = rs.filter(r => !r.spreadPart), on = sel.length && sel.every(r => S.sel.has(r.id)), some = !on && sel.some(r => S.sel.has(r.id)); return `<button class="ck allck ${on ? 'on' : some ? 'some' : ''}" data-act="selAll" role="checkbox" aria-checked="${on ? 'true' : some ? 'mixed' : 'false'}" aria-label="보이는 ${sel.length}건 전체 선택" title="보이는 ${sel.length}건 전체 선택">${on ? '✔' : some ? '−' : ''}</button>`; })()}<span>${rs.length}건${S.sel.size ? ` · <b class="selc">${S.sel.size}건 선택</b>` : ''}</span><b>반영액 ${won(rs.reduce((a, r) => a + r.applied, 0))}원</b></div>
   ${rs.length ? rs.map(r => `<div class="item ${r.canceled ? 'cancel' : ''}${fl('un', r.unclassified)}${fl('settle', r.settle > 0 && !r.settle_done)}${fl('inst', r.K > 1 && r.amount > 0)}" data-act="cardEdit" data-id="${r.id}"${r.spreadPart ? '' : ` data-sel="${S.sel.has(r.id) ? 1 : 0}"`}>
@@ -396,15 +395,14 @@ function cardModal(r) {
   <label class="chk"><input type="checkbox" name="fixed" ${r.fixed ? 'checked' : ''}> 고정지출</label>
   <label>내용 (고정 항목명·설명)<input name="label" list="fixednames" value="${esc(r.label)}" maxlength="60" autocomplete="off"><datalist id="fixednames">${(ms.fixed_card || []).map(f => `<option value="${esc(f.name)}">`).join('')}</datalist></label>
   <label class="full">메모<input name="memo" value="${esc(r.memo)}" maxlength="200" autocomplete="off"></label>
-  <div class="full grp"><span class="lbl">정산 · 같이 쓰고 내 카드로 결제한 경우</span><div class="form in"><label>정산 받을 금액 (타인 몫)${moneyInput('settle', r.settle || '')}</label><label class="chk"><input type="checkbox" name="settle_done" ${r.settle_done ? 'checked' : ''}> 정산 받음</label></div></div>
   <div class="full grp"><span class="lbl">금액 조정</span><div class="form in"><label>조정액 (+/−)${moneyInput('adjustment', r.adjustment || '')}</label><label>선결제 금액${moneyInput('prepaid', r.prepaid || '')}</label>
     <label>온누리 사용액${moneyInput('onnuri', r.onnuri || '')}</label><label class="chk"><input type="checkbox" name="onnuri_shared" ${r.onnuri_shared ? 'checked' : ''}> 공용 충전분으로 결제</label></div></div>
   <div class="full grp"><span class="lbl">예산 나눠 반영 · 일시불로 결제했지만 비용은 몇 달에 나눠 잡기</span><div class="form in"><label>나눠 반영할 개월 (안 나누면 0)<input name="spread_months" inputmode="numeric" value="${r.spread_months || 0}" autocomplete="off"></label><div class="muted small">카드대금(청구)은 일시불 그대로이고, 반영액만 사용한 달부터 개월 수만큼 나눠 잡습니다. 할부 결제 건에는 쓰지 않습니다.</div></div></div>
-  <div class="full muted small">반영액 = 금액(할부는 월 납입액, 나눠 반영은 1회분) + 조정액 − 정산 받을 금액 − 개인 온누리. 선결제·온누리는 카드대금(승인기준)에서 빠집니다. "리셀"은 예산에 넣지 않습니다.</div>
+  <div class="full muted small">반영액 = 금액(할부는 월 납입액, 나눠 반영은 1회분) + 조정액 − 개인 온누리. 선결제·온누리는 카드대금(승인기준)에서 빠집니다. "리셀"은 예산에 넣지 않습니다.</div>
   <div class="actions full">${!isNew && r.source === 'manual' ? '<button type="button" class="btn danger" id="carddel">삭제</button>' : ''}<button type="button" class="btn ghost" data-act="modalClose">닫기</button><button class="btn">저장</button></div></form>`, sheet => {
     let cat = r.category; sheet.querySelectorAll('#catchips .chip').forEach(b => b.onclick = () => { cat = b.dataset.cat; sheet.querySelectorAll('#catchips .chip').forEach(x => x.classList.toggle('on', x === b)); });
     sheet.querySelector('#cardform').onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const el = e.target.elements;
-      const patch = { category: cat, fixed: el.fixed.checked, label: f.label.trim(), adjustment: toNum(f.adjustment), prepaid: toNum(f.prepaid), memo: f.memo.trim(), settle: Math.max(0, toNum(f.settle)), settle_done: el.settle_done.checked && toNum(f.settle) > 0, onnuri: Math.max(0, toNum(f.onnuri)), onnuri_shared: el.onnuri_shared.checked, spread_months: Math.max(0, Math.min(36, Math.round(toNum(f.spread_months)) || 0)) };
+      const patch = { category: cat, fixed: el.fixed.checked, label: f.label.trim(), adjustment: toNum(f.adjustment), prepaid: toNum(f.prepaid), memo: f.memo.trim(), onnuri: Math.max(0, toNum(f.onnuri)), onnuri_shared: el.onnuri_shared.checked, spread_months: Math.max(0, Math.min(36, Math.round(toNum(f.spread_months)) || 0)) };
       let date = null; if (isNew) { date = parseDate(f.used_date, S.month); if (!date) return toast('사용일을 확인해 주세요. 예: 1113 또는 2026-11-13', true); }
       run(async () => {
         if (isNew) { const amt = toNum(f.amount); const c = ms.cards.find(c => c.name === f.card) || {}; const [row] = await S.store.insertCards([{ ...patch, card: f.card, person: c.person || '', used_date: date, merchant: f.merchant.trim(), raw_amount: amt, amount: amt, inst_months: Number(f.inst_months) || 0, source: 'manual', approval_no: '', canceled: false, status: '', issuer_discount: 0, used_time: '' }]); S.data.card_tx.push(row); }
@@ -573,7 +571,7 @@ function viewGuide() {
   const chip = t => `<span class="gchip">${t}</span>`;
   return `<div class="guide">
   <div class="ghero"><b>우리 둘의 가계부, 이렇게 써요</b><p>카드 내역 파일만 올리면 한 달에 얼마 벌고, 얼마 쓰고, 얼마 남는지 자동으로 계산해 줘요. 아래 순서대로 한 번만 따라 해 보세요.</p>
-    <nav class="gtoc">${[['g1', '시작하기'], ['g2', '홈 읽는 법'], ['g3', '카드 올리고 나누기'], ['g4', '돌려받을 돈'], ['g5', '둘이 같이 쓸 때'], ['g6', '자주 헷갈리는 것']].map(([id, t]) => `<a href="#/more/guide" data-act="guideJump" data-id="${id}">${t}</a>`).join('')}</nav></div>
+    <nav class="gtoc">${[['g1', '시작하기'], ['g2', '홈 읽는 법'], ['g3', '카드 올리고 나누기'], ['g4', '포켓몬고'], ['g5', '둘이 같이 쓸 때'], ['g6', '자주 헷갈리는 것']].map(([id, t]) => `<a href="#/more/guide" data-act="guideJump" data-id="${id}">${t}</a>`).join('')}</nav></div>
   <div class="ggrid">
   <div id="g1">${g(1, '시작하기', `${step(['크롬(아이폰은 사파리)에서 앱 주소를 열고 <b>로그인</b>해요.', '브라우저 메뉴(⋮ 또는 공유 버튼)에서 <b>"홈 화면에 추가"</b>를 누르면 아이콘으로 바로 열려요.', '"지문·얼굴로 잠금 해제"를 물으면 <b>사용</b>을 눌러요. 다음부터 비밀번호를 안 쳐도 돼요.'])}
     <p class="gtip"><b>PC에서도 똑같이 써요.</b> 같은 주소로 로그인하면 폰에서 고친 내용이 바로 보여요.</p>
@@ -588,8 +586,7 @@ function viewGuide() {
     <p class="gtip"><b>같은 파일을 또 올려도 괜찮아요.</b> 이미 있는 내역은 알아서 빼 줘요. 넷플릭스·배달앱 같은 건 앱이 미리 골라 놓으니 맞는지만 보면 돼요.</p>
     <h3>버튼 뜻</h3>${rows([[chip('식비'), '같이 먹은 밥, 장보기, 배달'], [chip('낚시'), '낚시 용품, 배, 숙소'], [chip('용돈'), '혼자 쓴 돈 (개인 커피, 점심, 취미)'], [chip('용돈가불'), '용돈을 미리 당겨 쓴 큰돈. 다음 달 용돈에서 빠져요'], [chip('기타'), '위에 안 맞는 같이 쓴 돈'], [chip('고정'), '매달 나가는 돈 (통신비, 구독, 보험)'], [chip('리셀'), '되팔려고 산 물건. 예산에서 빠져요']])}
     <p class="muted small">여러 건을 한꺼번에 나누려면 왼쪽 네모를 체크(PC는 마우스 오른쪽 버튼)한 뒤 아래 막대에서 분류를 골라요.</p>`)}</div>
-  <div id="g4">${g(4, '돌려받을 돈은 "정산"', `<p>회사 경비나 남의 것을 대신 결제했으면, 카드 메뉴에서 그 내역을 눌러 <b>정산 금액</b>을 적어요. 우리 예산에서는 빠지고, 홈의 <b>"정산 미수"</b>에 받을 돈으로 떠요.</p>
-    ${step(['돈을 받으면 <b>모임통장(월급 통장)</b>에 넣어요.', '홈 "정산 미수"에서 받은 건을 체크하고 <b>"묶어서 받음"</b>을 눌러요.'])}
+  <div id="g4">${g(4, '포켓몬고 결제는 "포켓몬고"로', `<p>포켓몬고 결제(구글플레이·페이팔 등)는 카드 내역에서 <b>"포켓몬고"</b> 카테고리로 따로 모아요. 카드 화면 위쪽의 "포켓몬고"를 누르면 그 달에 얼마 썼는지 바로 보여요.</p>
     <h3>알아두면 좋은 것</h3>${rows([['취소한 결제', '카드 파일을 다시 올리면 알아서 0원이 돼요.'], ['할부', '매달 내는 금액만 그 달 쓴 돈으로 잡혀요.'], ['큰 지출 나눠 잡기', '일시불로 냈지만 몇 달에 나눠 잡고 싶으면 내역을 눌러 "예산 나눠 반영 개월"에 숫자를 넣어요.']])}`)}</div>
   <div id="g5">${g(5, '둘이 같이 쓸 때', `<p>둘이 동시에 열어도 돼요. 앱이 알려줘요.</p>
     <p><span class="gpill"><i></i>○○님이 지금 카드 화면을 수정 중</span><br>상대가 어느 화면을 보고 있는지, 고치는 중인지 화면 위(폰은 아래)에 떠요. <b>같은 화면을 고치는 중이면 잠깐 기다려 주세요.</b></p>
@@ -688,7 +685,7 @@ function viewMaster() {
     ['incomes', '수입', [{ k: 'name', label: '항목' }, { k: 'person', label: '사람', t: 'select', opts: who }, { k: 'day', label: '입금일', t: 'num', w: 44 }, { k: 'amount', label: '금액', t: 'money' }, { k: 'account', label: '입금계좌', t: 'select', opts: acct }, { k: 'early', label: '전월 말 선지급', t: 'bool' }]],
     ['fixed_cash', '고정지출 (현금·이체)', [{ k: 'name', label: '항목' }, { k: 'person', label: '사람', t: 'select', opts: who }, { k: 'account', label: '출금계좌', t: 'select', opts: acct }, { k: 'day', label: '출금일', t: 'num', w: 44 }, { k: 'amount', label: '월 금액', t: 'money' }, { k: 'allowance', label: '용돈 차감', t: 'bool' }, { k: 'via_card', label: '카드로 사용', t: 'bool' }, { k: 'note', label: '비고' }], '"용돈 차감"에 체크한 항목은 전월 카드 용돈·가불만큼 이체액이 줄어듭니다. 기본 용돈을 넘겨 쓴 금액은 이월하지 않습니다.'],
     ['fixed_card', '고정지출 (카드)', [{ k: 'name', label: '항목' }, { k: 'person', label: '사람', t: 'select', opts: who }, { k: 'card', label: '카드', t: 'select', opts: cardsN, blank: '-' }, { k: 'due', label: '결제일(참고)' }, { k: 'budget', label: '월 예산', t: 'money' }, { k: 'note', label: '비고' }], '항목명이 카드 내역의 "내용"과 같아야 홈 화면에서 승인 여부가 맞춰집니다.'],
-    ['rules', '자동분류 규칙', [{ k: 'keyword', label: '가맹점 키워드' }, { k: 'card', label: '적용 카드', t: 'select', opts: cardsN, blank: '전체' }, { k: 'category', label: '카테고리', t: 'select', opts: () => master().card_categories || [], blank: '-' }, { k: 'fixed', label: '고정', t: 'bool' }, { k: 'label', label: '내용(항목명)' }, { k: 'settle', label: '정산 대상', t: 'bool' }, { k: 'memo', label: '정산 메모' }, { k: 'suggest', label: '제안만', t: 'bool' }], '위에서부터 먼저 맞는 규칙을 적용합니다(띄어쓰기는 무시). 카드 파일을 올릴 때 새 건에 적용되고, 미분류 건에는 카드 화면에서 미리 선택된 상태로 제안됩니다. "정산 대상"을 켜면 전액을 정산(돌려받을 돈)으로 걸어 공동 예산에서 뺍니다. "제안만"을 켜면 파일을 올릴 때 바로 적용하지 않고 미분류로 두되, 카드 화면에서 미리 선택된 제안으로만 보여 줍니다.'],
+    ['rules', '자동분류 규칙', [{ k: 'keyword', label: '가맹점 키워드' }, { k: 'card', label: '적용 카드', t: 'select', opts: cardsN, blank: '전체' }, { k: 'category', label: '카테고리', t: 'select', opts: () => master().card_categories || [], blank: '-' }, { k: 'fixed', label: '고정', t: 'bool' }, { k: 'label', label: '내용(항목명)' }, { k: 'suggest', label: '제안만', t: 'bool' }], '위에서부터 먼저 맞는 규칙을 적용합니다(띄어쓰기는 무시). 카드 파일을 올릴 때 새 건에 적용되고, 미분류 건에는 카드 화면에서 미리 선택된 상태로 제안됩니다. "제안만"을 켜면 파일을 올릴 때 바로 적용하지 않고 미분류로 두되, 카드 화면에서 미리 선택된 제안으로만 보여 줍니다.'],
   ];
   defs.forEach(([key, , cols]) => { LISTS['m_' + key] = { cols, get: () => master()[key] || [], save: rows => saveDoc('master', { ...master(), [key]: rows }) }; });
   return `<div class="chips scroll">${defs.map(d => `<a class="chip" href="javascript:void 0" data-act="jump" data-to="sec_${d[0]}">${d[1]}</a>`).join('')}</div>
