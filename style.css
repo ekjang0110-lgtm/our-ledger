@@ -338,3 +338,17 @@ body.pindrag .side{outline:2px dashed rgba(255,255,255,.55);outline-offset:-6px}
 .gpill.dark{background:#17403a;border-color:#17403a;color:#fff}.gpill.dark em{font-style:normal;background:#fff;color:#17403a;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700}
 @media(max-width:860px){.ghero{padding:18px 16px;border-radius:16px}.ghero>b{font-size:19px}.ggrid{columns:1}.grows>div{grid-template-columns:1fr;gap:2px}.grows dt{color:#17403a}.gtoc{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}.gtoc a{white-space:nowrap}.ggrid>div{scroll-margin-top:64px}}
 .guide{grid-template-columns:minmax(0,1fr)}.ghero,.ggrid{min-width:0}
+/* 대출 탭 v2.26 */
+.loanhero{background:linear-gradient(135deg,#17403a,#235a4e);color:#eaf3ef;border-radius:18px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px 28px;align-items:center;box-shadow:0 8px 24px rgba(23,64,58,.18)}
+.lh-main{display:grid;gap:6px;min-width:0}.lh-main>span{font-size:13.5px;opacity:.9}.lh-main>span small{opacity:.7;margin-left:4px}.lh-main>b{font-size:38px;letter-spacing:-.03em;line-height:1.1;color:#fff}.lh-main>b small{font-size:16px;font-weight:600;margin-left:3px;opacity:.85}
+.lh-bar{height:12px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:6px}.lh-bar i{display:block;height:100%;background:#9fd3c2;border-radius:9px;min-width:4px}
+.lh-main em{font-style:normal;font-size:13px;opacity:.92;line-height:1.5}.lh-main em b{color:#fff}
+.lh-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lh-side>div{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;display:grid;gap:1px;min-width:0}.lh-side span{font-size:12px;opacity:.85}.lh-side b{font-size:18px;color:#fff;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lh-side small{font-size:11px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .seg{display:flex;height:14px;border-radius:9px;overflow:hidden;gap:2px;background:#e7ebe7}.card .seg i{display:block;height:100%}
+.card .seg .sg-a,.dot.sg-a{background:var(--brand2)}.card .seg .sg-b,.dot.sg-b{background:#9fd3c2}.card .seg .sg-d,.dot.sg-d{background:#f2c66d}.card .seg .sg-f,.dot.sg-f{background:#b9c4bf}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px;vertical-align:1px}
+.loangrp{display:grid;gap:10px}.loangrp h3{margin:6px 2px 0;font-size:15px;letter-spacing:-.01em}.loangrp h3 small{font-weight:500;color:var(--mut);font-size:12.5px;margin-left:6px}
+.loan .lb{justify-content:space-between}.loan .lbl2{font-size:12px;color:var(--mut)}.loan .lb b{font-size:23px}.loan .lf b{font-weight:700}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--soft)}.lgrid>div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}.lgrid small{color:var(--mut);font-size:11.5px;white-space:nowrap}.lgrid b{font-size:12.5px;white-space:nowrap}
+@media(max-width:1180px){.loanhero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.loanhero{padding:16px;border-radius:16px}.lh-main>b{font-size:30px}.lh-side b{font-size:15.5px}.lgrid{gap:5px 10px;padding:8px 9px}}
