@@ -30,7 +30,7 @@ final class Sender {
             h.setConnectTimeout(15000); h.setReadTimeout(20000); h.setRequestMethod("POST"); h.setDoOutput(true);
             h.setRequestProperty("apikey", c.getString(R.string.public_key));
             h.setRequestProperty("x-notif-key", key);
-            h.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
+            h.setRequestProperty("Content-Type", "text/plain");
             byte[] b = body.getBytes(StandardCharsets.UTF_8);
             h.setFixedLengthStreamingMode(b.length);
             try (OutputStream o = h.getOutputStream()) { o.write(b); }
