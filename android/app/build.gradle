@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+// 서명 키는 저장소에 두지 않는다. 빌드할 때 환경변수로 받은 키 파일이 있으면 그 키로, 없으면 그때 만든 임시 키로 서명한다.
+def ksFile = System.getenv('LEDGER_KS_FILE')
+android {
+    namespace 'app.ourledger.notif'
+    compileSdk 34
+    defaultConfig { applicationId 'app.ourledger.notif'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+    signingConfigs {
+        release {
+            if (ksFile) { storeFile file(ksFile); storePassword System.getenv('LEDGER_KS_PASS'); keyAlias 'ledger'; keyPassword System.getenv('LEDGER_KS_PASS') }
+        }
+    }
+    buildTypes { release { minifyEnabled false; if (ksFile) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

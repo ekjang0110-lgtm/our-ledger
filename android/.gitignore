@@ -1,0 +1,5 @@
+ledger.jks
+*.jks
+build/
+.gradle/
+app/build/

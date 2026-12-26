@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">장부 알림</string>
+    <!-- 웹앱(js/store.js)과 같은 공개 접속 정보. 개인 알림 키는 여기 넣지 않고 앱 화면에서 입력한다. -->
+    <string name="endpoint" translatable="false">https://nmaibecunwprpuunizuu.supabase.co/rest/v1/rpc/notif_in</string>
+    <string name="public_key" translatable="false">sb_publishable_J_aN_rr5fjloNj5S0iMEhQ_TplbuOQr</string>
+</resources>
