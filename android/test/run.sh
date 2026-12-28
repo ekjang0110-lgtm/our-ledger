@@ -1,9 +1,10 @@
 #!/bin/bash
 # 가상 폰에서 설치 → 로그인 연결 → 권한 → 결제 알림 → 전송까지 확인하고 화면을 찍는다.
 O=out; mkdir -p $O; P=app.ourledger; export LOG=$PWD/$O/server.log; : > "$LOG"
-python3 android/test/mock.py & sleep 2
+python3 android/test/mock.py >/dev/null 2>&1 </dev/null & MOCK=$!
+sleep 2
 shot() { adb exec-out screencap -p > $O/$1.png; }
-tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml $O/u.xml >/dev/null; python3 - "$1" <<'PY'
+tap() { timeout 40 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml $O/u.xml >/dev/null; python3 - "$1" <<'PY'
 import re,sys,subprocess
 x=open('out/u.xml',encoding='utf8').read()
 for m in re.finditer(r'<node[^>]*>',x):
@@ -25,4 +26,4 @@ tap "읽는 카드 바꾸기"; tap "현대카드"; shot 6_cards; adb shell input
 adb shell cmd notification disallow_listener $P/app.ourledger.notif.NotifService; sleep 1; adb shell input keyevent BACK; sleep 4; shot 7_home_warn
 tap "카드 알림 권한이"; shot 8_problem; adb shell input keyevent BACK; sleep 2
 adb shell am force-stop $P; adb shell am start -n $P/app.ourledger.notif.WebActivity; sleep 10; shot 9_restart
-adb logcat -d | grep -iE "AndroidRuntime|FATAL|LedgerNotif|chromium.*(Uncaught|ERROR)" | tail -40 > $O/logcat.txt; rm -f $O/u.xml; cat $O/server.log $O/logcat.txt; exit 0
+adb logcat -d | grep -iE "AndroidRuntime|FATAL|LedgerNotif|chromium.*(Uncaught|ERROR)" | tail -40 > $O/logcat.txt; rm -f $O/u.xml; cat $O/server.log $O/logcat.txt; kill $MOCK; exit 0

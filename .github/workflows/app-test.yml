@@ -4,10 +4,11 @@ on:
     branches: [app-v3]
 permissions:
   contents: write
+concurrency: { group: app-test, cancel-in-progress: true }
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,7 +21,7 @@ jobs:
           LEDGER_KS_FILE="$RUNNER_TEMP/t.p12" LEDGER_KS_PASS=testtest gradle -p android --no-daemon assembleRelease "-PstartUrl=http://10.0.2.2:8790/our-ledger/?demo=./seed.json" -Pendpoint=http://10.0.2.2:8790/rpc/notif_in
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: bash android/test/run.sh }
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, script: timeout 420 bash android/test/run.sh }
       - name: Results
         if: always()
         run: |
