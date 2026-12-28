@@ -1,4 +1,4 @@
-import * as C from './calc.js?v=35';
+import * as C from './calc.js?v=36';
 import { supabaseStore, demoStore } from './store.js?v=33';
 import { gridFromBuffer, parseGrid, pickCard, cardKey, parseTossGrid } from './parse.js?v=30';
 import { decryptOffice, isEncryptedOffice } from './decrypt.js?v=30';

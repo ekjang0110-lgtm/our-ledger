@@ -210,7 +210,7 @@ export function onnuriSummary(ctx) {
 
 export function goalTracker(ctx, today = todayStr()) {
   const g = ctx.goals || {}, master = ctx.master; const sc = g.scenario || {};
-  const incomePlan = sum(incomesAt(master, addMonth(today.slice(0, 7), 1)), i => i.amount); // 앞으로의 계획이라 다음 달 수입 기준
+  const incomePlan = sum((master.incomes || []).filter(i => !i.until), i => i.amount); // 계속 들어오는 수입만(종료월이 있는 줄은 제외)
   const curM = today.slice(0, 7); // 종료월이 지난 고정지출은 뺀다
   const fixed = sum((master.fixed_cash || []).filter(f => !f.until || f.until >= curM), f => f.amount) + sum(master.fixed_card || [], f => f.budget);
   const surplus = incomePlan - fixed - num(sc.monthly_variable);
