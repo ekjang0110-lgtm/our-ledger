@@ -60,6 +60,8 @@ const bankCat = (ctx, m, cat) => sum(ctx.bank.filter(b => b.tx_date.slice(0, 7) 
 export const mealCat = person => `${person}식대`;
 // 고정지출(현금) 항목의 '종료월'(until)이 지나면 그 달부터 계산에서 뺀다 (예: 용돈·교통비를 당분간 없앨 때)
 export const liveIn = (f, m) => !f.until || m <= f.until;
+// 그 달에 적용되는 수입(시작월 from ~ 종료월 until). 월급이 바뀌면 지난달 금액은 그대로 둔다
+export const incomesAt = (master, m) => (master.incomes || []).filter(i => (!i.from || i.from <= m) && liveIn(i, m));
 export function allowance(ctx, person, m) {
   const key = `al:${person}:${m}`; if (ctx.memo[key]) return ctx.memo[key];
   const master = ctx.master; const start = master.start_month || m;
@@ -92,7 +94,7 @@ export function monthSummary(ctx, m, today = todayStr()) {
   const al = Object.fromEntries(persons.map(p => [p, allowance(ctx, p, m)]));
   const rowsM = ctx.rows.filter(r => r.useMonth === m);
   // 수입
-  const incomes = (master.incomes || []).map(i => ({ ...i }));
+  const incomes = incomesAt(master, m).map(i => ({ ...i }));
   const incomePlan = sum(incomes, i => i.amount);
   const side = -bankCat(ctx, m, '부수입');
   const salaryActual = -bankCat(ctx, m, '급여');
@@ -208,7 +210,7 @@ export function onnuriSummary(ctx) {
 
 export function goalTracker(ctx, today = todayStr()) {
   const g = ctx.goals || {}, master = ctx.master; const sc = g.scenario || {};
-  const incomePlan = sum(master.incomes || [], i => i.amount);
+  const incomePlan = sum(incomesAt(master, addMonth(today.slice(0, 7), 1)), i => i.amount); // 앞으로의 계획이라 다음 달 수입 기준
   const curM = today.slice(0, 7); // 종료월이 지난 고정지출은 뺀다
   const fixed = sum((master.fixed_cash || []).filter(f => !f.until || f.until >= curM), f => f.amount) + sum(master.fixed_card || [], f => f.budget);
   const surplus = incomePlan - fixed - num(sc.monthly_variable);
@@ -324,10 +326,10 @@ export function cashFlow(ctx, m, today = todayStr()) {
   const fixed = (master.fixed_cash || []).filter(f => liveIn(f, m)).map(f => ({ ...f, transfer: f.allowance ? (al[f.person] ? al[f.person].transfer : num(f.amount)) : num(f.amount) })).filter(f => f.transfer);
   const plan = [];
   // 전월 말에 미리 들어오는 급여(영민)는 이번 달 1일 수입으로 본다
-  const hasEarly = (master.incomes || []).some(i => i.early && i.account === MAIN);
+  const hasEarly = incomesAt(master, m).some(i => i.early && i.account === MAIN);
   const earlySal = b => hasEarly && b.account === MAIN && b.category === '급여' && num(b.deposit) > 0 && Number(b.tx_date.slice(8)) >= 25;
   const prevM = addMonth(m, -1), carryRows = ctx.bank.filter(b => b.tx_date.slice(0, 7) === prevM && earlySal(b)), carry = sum(carryRows, b => b.deposit);
-  (master.incomes || []).filter(i => i.account === MAIN && num(i.amount)).forEach(i => { if (i.early) { if (!carry && m >= cur) plan.push({ day: 1, label: `${i.name} (전월 말 입금 예정분)`, inn: num(i.amount), out: 0, person: i.person, kind: 'income', early: true }); } else plan.push({ day: Math.min(num(i.day) || 1, dim), label: `${i.name} 입금`, inn: num(i.amount), out: 0, person: i.person, kind: 'income' }); });
+  incomesAt(master, m).filter(i => i.account === MAIN && num(i.amount)).forEach(i => { if (i.early) { if (!carry && m >= cur) plan.push({ day: 1, label: `${i.name} (전월 말 입금 예정분)`, inn: num(i.amount), out: 0, person: i.person, kind: 'income', early: true }); } else plan.push({ day: Math.min(num(i.day) || 1, dim), label: `${i.name} 입금`, inn: num(i.amount), out: 0, person: i.person, kind: 'income' }); });
   const lump = fixed.filter(f => !f.allowance && f.account !== MAIN && f.account !== '현금');
   if (lump.length) plan.push({ day: fixedDay, label: '고정지출 일괄 출금 → 개인통장', inn: 0, out: sum(lump, f => f.transfer), kind: 'fixed', detail: lump.map(f => ({ name: f.name, amount: f.transfer, person: f.person })) });
   fixed.filter(f => !f.allowance && f.account === MAIN).forEach(f => plan.push({ day: Math.min(num(f.day) || 1, dim), label: f.name, inn: 0, out: f.transfer, person: f.person, kind: 'fixed' }));
