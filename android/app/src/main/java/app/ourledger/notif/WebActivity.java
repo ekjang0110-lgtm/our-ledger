@@ -41,6 +41,8 @@ public class WebActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // 설치 직후 '열기'로 연 뒤 아이콘을 누르면 화면이 겹쳐 뜨는 안드로이드 문제: 새로 뜬 것을 닫고 쓰던 화면으로 돌아간다
+        if (!isTaskRoot() && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER) && Intent.ACTION_MAIN.equals(getIntent().getAction())) { finish(); return; }
         frame = new FrameLayout(this); frame.setBackgroundColor(Ui.BG); web = new WebView(this); web.setBackgroundColor(Ui.BG); frame.addView(web); setContentView(frame);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100); s.setUserAgentString(s.getUserAgentString() + " LedgerApp/3");
         web.addJavascriptInterface(new Bridge(), "LedgerApp");
@@ -62,10 +64,10 @@ public class WebActivity extends Activity {
         });
         if (b == null || web.restoreState(b) == null) web.loadUrl(getString(R.string.start_url));
     }
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (web != null) web.saveState(b); }
     @Override protected void onResume() { super.onResume(); web.onResume(); if (offline != null) { reopen(); return; } js("window.__appResume&&window.__appResume()"); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { frame.removeAllViews(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (web != null) { frame.removeAllViews(); web.destroy(); } super.onDestroy(); }
     @Override public void onBackPressed() { if (offline == null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
     private void js(String code) { web.evaluateJavascript(code, null); }
