@@ -1,0 +1,28 @@
+#!/bin/bash
+# 가상 폰에서 설치 → 로그인 연결 → 권한 → 결제 알림 → 전송까지 확인하고 화면을 찍는다.
+O=out; mkdir -p $O; P=app.ourledger; export LOG=$PWD/$O/server.log; : > "$LOG"
+python3 android/test/mock.py & sleep 2
+shot() { adb exec-out screencap -p > $O/$1.png; }
+tap() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull -q /sdcard/u.xml $O/u.xml >/dev/null; python3 - "$1" <<'PY'
+import re,sys,subprocess
+x=open('out/u.xml',encoding='utf8').read()
+for m in re.finditer(r'<node[^>]*>',x):
+    n=m.group(0)
+    if re.search(r'(text|content-desc)="[^"]*'+re.escape(sys.argv[1]),n):
+        a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n).group(1)))); subprocess.run(['adb','shell','input','tap',str((a[0]+a[2])//2),str((a[1]+a[3])//2)]); print('tap',sys.argv[1]); break
+else: print('NOT FOUND',sys.argv[1])
+PY
+sleep 2; }
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+adb logcat -c; adb shell am start -W -n $P/app.ourledger.notif.WebActivity; sleep 25; shot 1_setup
+adb shell cmd notification allow_listener $P/app.ourledger.notif.NotifService; adb shell dumpsys deviceidle whitelist +$P; sleep 2
+adb shell input keyevent HOME; sleep 1; adb shell am start -n $P/app.ourledger.notif.WebActivity; sleep 3; shot 2_step3
+tap "연결 시험 보내기"; sleep 3; shot 3_done; tap "완료"; shot 4_empty
+adb shell "cmd notification post -t 카드 a1 '[Web발신] 삼성1234승인 테*트 12,300원 일시불 12/28 18:11 예시상점 누적100,000원'"; sleep 4
+adb shell "cmd notification post -t 카드 a2 '[Web발신] 삼성1234취소 테*트 5,000원 일시불 12/28 18:20 예시카페'"; sleep 3
+adb shell "cmd notification post -t 광고 a3 '카드와 무관한 알림'"; sleep 3; shot 5_main
+tap "읽는 카드 바꾸기"; tap "현대카드"; shot 6_cards; adb shell input keyevent BACK; sleep 1; shot 6b_main
+adb shell cmd notification disallow_listener $P/app.ourledger.notif.NotifService; sleep 1; adb shell input keyevent BACK; sleep 4; shot 7_home_warn
+tap "카드 알림 권한이"; shot 8_problem; adb shell input keyevent BACK; sleep 2
+adb shell am force-stop $P; adb shell am start -n $P/app.ourledger.notif.WebActivity; sleep 10; shot 9_restart
+adb logcat -d | grep -iE "AndroidRuntime|FATAL|LedgerNotif|chromium.*(Uncaught|ERROR)" | tail -40 > $O/logcat.txt; rm -f $O/u.xml; cat $O/server.log $O/logcat.txt; exit 0

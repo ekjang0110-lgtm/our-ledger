@@ -4,7 +4,12 @@ def ksFile = System.getenv('LEDGER_KS_FILE')
 android {
     namespace 'app.ourledger.notif'
     compileSdk 34
-    defaultConfig { applicationId 'app.ourledger.notif'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+    defaultConfig { applicationId 'app.ourledger'; minSdk 26; targetSdk 34; versionCode 3; versionName '3.0'
+        // 주소는 평소 값이 기본. 시험 빌드에서만 -PstartUrl, -Pendpoint로 가짜 서버를 가리킨다.
+        resValue 'string', 'start_url', project.findProperty('startUrl') ?: 'https://ekjang0110-lgtm.github.io/our-ledger/'
+        resValue 'string', 'endpoint', project.findProperty('endpoint') ?: 'https://nmaibecunwprpuunizuu.supabase.co/rest/v1/rpc/notif_in'
+        manifestPlaceholders = [cleartext: project.hasProperty('startUrl') ? 'true' : 'false']
+    }
     signingConfigs {
         release {
             if (ksFile) { storeFile file(ksFile); storePassword System.getenv('LEDGER_KS_PASS'); keyAlias 'ledger'; keyPassword System.getenv('LEDGER_KS_PASS') }

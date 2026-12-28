@@ -50,18 +50,18 @@ final class Sender {
         catch (Exception e) { return ""; }
     }
 
-    static void submit(Context c, final String body, final String label) {
+    static void submit(Context c, final String body, final long hist) {
         final Context app = c.getApplicationContext();
-        EX.execute(() -> { Store.enqueue(app, body); flush(app, label); });
+        EX.execute(() -> { Store.enqueue(app, body, hist); flush(app); });
     }
 
     static void flushAsync(Context c, final Runnable done) {
         final Context app = c.getApplicationContext();
-        EX.execute(() -> { flush(app, null); if (done != null) done.run(); });
+        EX.execute(() -> { flush(app); if (done != null) done.run(); });
     }
 
     /** 대기열을 앞에서부터 보낸다. 통신 실패나 키 오류가 나면 거기서 멈추고 남은 것은 그대로 둔다. */
-    private static void flush(Context c, String label) {
+    private static void flush(Context c) {
         String key = Store.key(c);
         if (key.isEmpty()) return;
         JSONArray q = Store.queue(c); int sent = 0; String stop = null;
@@ -69,7 +69,7 @@ final class Sender {
             for (int i = 0; i < q.length(); i++) {
                 JSONObject o = q.getJSONObject(i);
                 String r = post(c, key, o.getString("b"));
-                if (r.equals("ok") || r.equals("limit")) { sent++; if (r.equals("limit")) Store.log(c, "하루 한도 초과로 장부에 안 들어감"); }
+                if (r.equals("ok") || r.equals("limit")) { sent++; Store.setHist(c, o.optLong("h"), r); }
                 else { stop = r; break; }
             }
         } catch (Exception e) { stop = "fail:" + e.getClass().getSimpleName(); }
@@ -78,11 +78,8 @@ final class Sender {
             JSONArray cur = Store.queue(c), rest = new JSONArray();
             for (int i = sent; i < cur.length(); i++) rest.put(cur.opt(i));
             Store.setQueue(c, rest);
-            if (sent > 0) Store.log(c, "보냄 " + sent + "건" + (label != null ? " · " + label : ""));
-            if (stop != null) {
-                Store.log(c, (stop.equals("auth") ? "키가 맞지 않아 못 보냄" : "전송 실패(" + stop.substring(Math.min(5, stop.length())) + ")") + " · 대기 " + rest.length() + "건");
-                if (!stop.equals("auth")) schedule(c);
-            }
+            if (stop != null) Store.setConn(c, stop.equals("auth") ? "auth" : "fail"); else if (sent > 0) Store.setConn(c, "ok");
+            if (stop != null && !stop.equals("auth")) schedule(c);
         }
     }
 

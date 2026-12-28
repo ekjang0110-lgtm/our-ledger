@@ -1,15 +1,17 @@
 import * as C from './calc.js?v=36';
-import { supabaseStore, demoStore } from './store.js?v=33';
+import { supabaseStore, demoStore } from './store.js?v=34';
 import { gridFromBuffer, parseGrid, pickCard, cardKey, parseTossGrid } from './parse.js?v=30';
 import { decryptOffice, isEncryptedOffice } from './decrypt.js?v=30';
-import { bioAvailable, bioEnabled, bioEnable, bioDisable, bioUnlock, bioAsked, markAsked } from './biolock.js?v=31';
+import { bioAvailable, bioEnabled, bioEnable, bioDisable, bioUnlock, bioAsked, markAsked } from './biolock.js?v=32';
 import { esc, won, signed, pct, toNum, fmtDigits, monthLabel, personClass, who, parseDate, dateInput, toast, openModal, closeModal, moneyInput, options, bar, listEditor, readList, addRow } from './ui.js?v=30';
 
 const app = document.querySelector('#app');
+const APP = window.LedgerApp || null; // 안드로이드 가계부 앱 안에서 열렸을 때만 있다
+const APK = 'https://github.com/ekjang0110-lgtm/our-ledger/releases/download/app-latest/gagyebu.apk';
 const S = { store: null, session: null, member: null, data: null, ctx: null, month: C.todayStr().slice(0, 7), route: 'home', sub: '', cardFilter: { card: '', kind: '' }, bankFilter: '모임통장', bankGrp: '', sel: new Set(), bulkCat: '', bankSort: 'desc', billOpen: '', cfOpen: (() => { try { return localStorage.getItem('ol_cfopen') === '1'; } catch { return false; } })(), flash: '', stage: {}, busy: false, authMode: 'in' };
 const LISTS = {};
 const NAV = [['home', '홈', '⌂'], ['cards', '카드', '▤'], ['bank', '통장', '⇄'], ['fixed', '고정지출', '▣'], ['loans', '대출', '₩'], ['more', '더보기', '⋯']];
-const MORE = [['guide', '사용 안내', '처음 쓰는 사람을 위한 쉬운 설명'], ['budget', '예산', '변동지출 기본 예산과 월별 조정'], ['inst', '할부', '할부 청구 일정'], ['goals', '목표', '5천만 목표·시나리오·가족행사'], ['tax', '연말정산', '카드공제 예상'], ['trend', '월별 추이', '월별 실적 한눈에'], ['closes', '월 마감 기록', '마감한 달의 숫자 보관'], ['master', '기초 데이터', '통장·카드·수입·고정지출·자동분류'], ['data', '데이터 관리', '가져오기·내보내기·엑셀 대조'], ['audit', '변경 이력', '누가 무엇을 바꿨는지'], ['account', '계정', '초대 코드·로그아웃']];
+const MORE = [['guide', '사용 안내', '처음 쓰는 사람을 위한 쉬운 설명'], ['budget', '예산', '변동지출 기본 예산과 월별 조정'], ['inst', '할부', '할부 청구 일정'], ['goals', '목표', '5천만 목표·시나리오·가족행사'], ['tax', '연말정산', '카드공제 예상'], ['trend', '월별 추이', '월별 실적 한눈에'], ['closes', '월 마감 기록', '마감한 달의 숫자 보관'], ['master', '기초 데이터', '통장·카드·수입·고정지출·자동분류'], ['data', '데이터 관리', '가져오기·내보내기·엑셀 대조'], ['audit', '변경 이력', '누가 무엇을 바꿨는지'], ['alerts', '카드 알림', '결제 알림 자동 입력'], ['account', '계정', '초대 코드·로그아웃']];
 
 const master = () => S.data.docs.master || {};
 const doc = k => S.data.docs[k];
@@ -79,7 +81,19 @@ async function boot() {
   parseHash(); await enter();
   if ('serviceWorker' in navigator && !q.has('demo')) navigator.serviceWorker.register('./sw.js').catch(() => { });
 }
-function parseHash() { let [r, sub] = location.hash.replace(/^#\/?/, '').split('/'); if (r === 'bills') { r = 'cards'; sub = 'bills'; } if (r === 'more' && sub === 'loans') { r = 'loans'; sub = ''; } S.route = NAV.some(n => n[0] === r) ? r : 'home'; S.sub = sub || ''; }
+function parseHash() { let [r, sub] = location.hash.replace(/^#\/?/, '').split('/'); if (r === 'bills') { r = 'cards'; sub = 'bills'; } if (r === 'more' && sub === 'loans') { r = 'loans'; sub = ''; } if (APP && r === 'more' && sub === 'alerts') { APP.openAlerts(); sub = ''; history.replaceState(null, '', '#/more'); } S.route = NAV.some(n => n[0] === r) ? r : 'home'; S.sub = sub || ''; }
+// 안드로이드 앱: 로그인한 사람의 알림 키가 앱에 없거나 다른 사람 것이면 새로 받아 넣는다
+const appInfo = () => { try { return APP ? JSON.parse(APP.info()) : null; } catch { return null; } };
+let linking = false;
+async function appLink() {
+  const i = appInfo(), uid = S.session?.user?.id; if (!i || !uid || !S.member || linking || (i.key && i.owner === uid)) return; linking = true;
+  try { APP.setKey(await S.store.notifKey(), uid); if (i.shown) toast('카드 알림을 연결했습니다.'); render(); } catch (e) { console.warn(e); toast('카드 알림을 연결하지 못했습니다. 앱을 다시 열어 주세요.', true); } finally { linking = false; }
+}
+let appSeen = '';
+window.__appResume = async () => { if (!S.member || !S.data) return; await appLink(); const i = appInfo(), k = i ? `${i.key}|${i.listener}|${i.conn}` : ''; if (k !== appSeen && !isEditing()) { appSeen = k; render(); } };
+// 연결·권한이 풀렸으면 홈 위에 알린다
+function appBanner() { const i = appInfo(); if (!i || !i.shown || S.route !== 'home') return ''; const bad = !i.key || i.conn === 'auth' ? '카드 알림 연결이 풀렸어요' : !i.listener ? '카드 알림 권한이 꺼져 있어요' : ''; return bad ? `<button class="appwarn" data-act="alertsOpen"><b>${bad}</b><span>결제가 자동으로 안 들어와요. 눌러서 고치기 ›</span></button>` : ''; }
+function viewAlerts() { return sec('카드 알림', `<p>안드로이드용 가계부 앱을 설치하면 카드 결제 알림이 자동으로 들어옵니다. 이 화면은 웹 브라우저라 알림을 읽을 수 없습니다.</p><p class="gtip"><b>읽을 수 있는 카드</b> 롯데카드, KB국민카드, 삼성카드(문자). 현대카드는 확인 중이라 파일로 올려 주세요.</p><div class="row gap"><a class="btn" href="${APK}">안드로이드 앱 받기</a></div><p class="muted small">설치한 뒤 같은 이메일로 로그인하면 자동으로 연결됩니다.</p>`); }
 async function enter() {
   app.innerHTML = '<div class="boot">불러오는 중…</div>';
   try {
@@ -88,7 +102,7 @@ async function enter() {
     S.member = await S.store.membership(); if (!S.member) return render();
     S.data = await S.store.loadAll(); await migrate(); rebuild();
     const months = C.monthsWithData(S.ctx); if (!months.length && !S.data.docs.master) { location.hash = '#/more/data'; }
-    render(); liveStart(); setTimeout(offerBio, 800);
+    render(); liveStart(); await appLink(); setTimeout(offerBio, 800);
   } catch (e) { console.error(e); app.innerHTML = `<div class="boot">연결하지 못했습니다.<br><small>${esc(e.message)}</small><br><button class="btn" onclick="location.reload()">다시 시도</button></div>`; }
 }
 
@@ -182,7 +196,7 @@ async function lockScreen(auto = true) {
     <button class="btn wide" id="bioBtn">잠금 해제</button><p class="muted small" id="biomsg"></p><button class="link" id="pwBtn">비밀번호로 다시 로그인</button></div></div>`;
   const go = async () => { try { if (await bioUnlock()) { S.unlocked = true; markSeen(); await enter(); } } catch (e) { const m = document.querySelector('#biomsg'); if (m) m.textContent = '확인하지 못했습니다. 다시 눌러 주세요.'; } };
   document.querySelector('#bioBtn').onclick = go;
-  document.querySelector('#pwBtn').onclick = () => run(async () => { bioDisable(); await S.store.signOut(); S.session = null; S.unlocked = false; render(); });
+  document.querySelector('#pwBtn').onclick = () => run(async () => { bioDisable(); APP?.clearKey(); await S.store.signOut(); S.session = null; S.unlocked = false; render(); });
   if (auto) setTimeout(go, 150);
 }
 async function offerBio() {
@@ -208,7 +222,7 @@ function render() {
     <div class="sidefoot">${esc(S.member.me?.display_name || '')} · <a href="#/more/account">계정</a></div></aside>
   <main><header class="top"><div class="ttl">${S.route === 'more' && S.sub ? '<a class="back" href="#/more">‹</a>' : ''}<h1>${esc(title)}</h1></div>
     ${monthless ? '' : `<div class="monthnav"><button data-act="month" data-d="-1" aria-label="이전 달">‹</button><label><input type="month" id="monthpick" value="${S.month}"><span>${monthLabel(S.month)}</span></label><button data-act="month" data-d="1" aria-label="다음 달">›</button></div>${S.route === 'home' ? (() => { const c = S.data.closes.find(x => x.month === S.month); return `<button class="closebtn ${c ? 'done' : ''}" data-act="closeMonth" title="${c ? `마감 저장: ${c.closed_at.slice(0, 10)} · 누르면 지금 숫자로 다시 저장` : '이 달 숫자를 지금 값으로 보관합니다'}">${c ? '✔ 마감됨' : '월 마감'}</button>`; })() : ''}`}</header>
-    <div id="liveslot"></div><div class="content">${body}</div></main>
+    <div id="liveslot"></div>${appBanner()}<div class="content">${body}</div></main>
   <nav class="tabbar">${NAV.map(n => `<a href="#/${n[0]}" class="${S.route === n[0] ? 'on' : ''}"><i>${n[2]}</i>${n[1]}</a>`).join('')}</nav></div>`;
   const mp = document.querySelector('#monthpick'); if (mp) mp.onchange = () => { if (mp.value) { S.month = mp.value; render(); } };
   const bb = document.querySelector('#biobox'); if (bb) bioAvailable().then(ok => { bb.innerHTML = !ok ? '<span class="muted small">이 기기·브라우저는 지문·얼굴 잠금을 지원하지 않습니다.</span>' : bioEnabled() ? '<span class="tag ok">✔ 지문·얼굴 잠금 켜짐</span><button class="btn ghost sm" data-act="bioOff">끄기</button>' : '<span class="muted small">앱을 열 때 지문·얼굴로 확인합니다.</span><button class="btn sm" data-act="bioOn">지문·얼굴 잠금 켜기</button>'; });
@@ -614,7 +628,7 @@ function viewMore() {
   if (!S.sub) { const pn = pins(); const list = [...pn.map(k => MORE.find(m => m[0] === k)), ...MORE.filter(m => !pn.includes(m[0]))];
     return `<p class="muted small pinhelp"><span class="hide-s">자주 쓰는 메뉴는 <b>왼쪽 메뉴로 끌어다 놓거나</b> ☆를 누르면 왼쪽에 고정됩니다. 왼쪽에서 다시 끌면 순서도 바뀝니다.</span><span class="show-s">☆를 누르면 자주 쓰는 메뉴가 맨 위로 올라옵니다.</span> <small>(이 기기에만 저장)</small></p>
     <div class="menu">${list.map(m => { const on = pn.includes(m[0]); return `<a href="#/more/${m[0]}" class="card ${on ? 'pinned' : ''}" draggable="true" data-pin="${m[0]}"><b>${m[1]}</b><small>${m[2]}</small><button class="pinbtn ${on ? 'on' : ''}" data-act="pinToggle" data-k="${m[0]}" aria-pressed="${on}" aria-label="${m[1]} ${on ? '고정 해제' : '왼쪽 메뉴에 고정'}" title="${on ? '고정 해제' : '왼쪽 메뉴에 고정'}">${on ? '★' : '☆'}</button></a>`; }).join('')}</div>`; }
-  return ({ guide: viewGuide, budget: viewBudget, inst: viewInst, goals: viewGoals, tax: viewTax, trend: viewTrend, closes: viewCloses, master: viewMaster, data: viewData, audit: viewAudit, account: viewAccount })[S.sub]?.() || '';
+  return ({ guide: viewGuide, budget: viewBudget, inst: viewInst, goals: viewGoals, tax: viewTax, trend: viewTrend, closes: viewCloses, master: viewMaster, data: viewData, alerts: viewAlerts, audit: viewAudit, account: viewAccount })[S.sub]?.() || '';
 }
 // ---------- 사용 안내(더보기 > 사용 안내): 처음 쓰는 사람도 따라 할 수 있게 쉬운 말로
 function viewGuide() {
@@ -877,7 +891,8 @@ const ACT = {
   async bioOn() { try { await bioEnable(S.session.user.email); S.unlocked = true; markSeen(); toast('다음부터 지문·얼굴로 열립니다.'); render(); } catch { toast('설정하지 못했습니다. 이 기기에서 지문·얼굴 인식이 켜져 있는지 확인해 주세요.', true); } },
   bioOff() { bioDisable(); toast('지문·얼굴 잠금을 껐습니다.'); render(); },
   breakdown(el) { breakdownModal(el.dataset.k); },
-  logout() { run(async () => { bioDisable(); await S.store.signOut(); S.session = null; S.member = null; S.data = null; render(); }); },
+  alertsOpen() { APP?.openAlerts(); },
+  logout() { run(async () => { bioDisable(); APP?.clearKey(); await S.store.signOut(); S.session = null; S.member = null; S.data = null; render(); }); },
   modalClose() { closeModal(); },
   guideJump(el, e) { e && e.preventDefault(); document.getElementById(el.dataset.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   liveReload() { liveReload(); },
@@ -949,7 +964,7 @@ const ACT = {
       if (mon !== d && !(d !== oldDef && mon === oldDef && !(cat in ov))) ov[cat] = mon; else delete ov[cat]; });
     if (Object.keys(ov).length) ms.budgets.overrides[S.month] = ov; else delete ms.budgets.overrides[S.month]; saveDoc('master', ms); },
   taxSave() { const tax = structuredClone(doc('tax')); document.querySelectorAll('#taxtbl input[data-p]').forEach(i => { const p = tax.people[i.dataset.p]; if (i.dataset.k === 'salary') p.salary = toNum(i.value); else p.manual[i.dataset.k] = toNum(i.value); }); saveDoc('tax', tax); },
-  export() { const blob = new Blob([JSON.stringify({ version: 1, exported: new Date().toISOString(), docs: S.data.docs, card_tx: S.data.card_tx, bank_tx: S.data.bank_tx, card_bills: S.data.card_bills, closes: S.data.closes })], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `우리의장부_백업_${C.todayStr()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
+  export() { const text = JSON.stringify({ version: 1, exported: new Date().toISOString(), docs: S.data.docs, card_tx: S.data.card_tx, bank_tx: S.data.bank_tx, card_bills: S.data.card_bills, closes: S.data.closes }); const name = `가계부_백업_${C.todayStr()}.json`; if (APP) { APP.saveFile(name, text); return; } const blob = new Blob([text], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
 };
 function keepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 // PC: 카드 내역에서 마우스 오른쪽 버튼을 누르면 그 줄이 선택/해제된다

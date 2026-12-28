@@ -5,17 +5,16 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import android.util.Log;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
- * 카드 결제 알림만 골라 장부로 보낸다.
- * 보내는 조건: 앱 이름이 설정한 목록(기본 롯데카드, KB Pay)에 있거나, 내용에 삼성카드 문자 형식(삼성1234승인/취소)이 있을 때.
+ * 켜 둔 카드의 알림만 골라 가계부로 보낸다.
+ * 보내는 조건: 앱 화면에서 켜 둔 카드의 알림일 때(Cards.match).
  * 그 밖의 알림은 읽기만 하고 버린다(저장·전송하지 않음).
  */
 public class NotifService extends NotificationListenerService {
-    private static final Pattern SAMSUNG = Pattern.compile("삼성\\d{4}(해외)?(승인|취소)");
     private static final long DEDUP_MS = 10 * 60 * 1000L;
     private final Map<String, Long> seen = new LinkedHashMap<String, Long>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Long> e) { return size() > 80; }
@@ -40,10 +39,8 @@ public class NotifService extends NotificationListenerService {
             String app = sbn.getPackageName();
             try { PackageManager pm = getPackageManager(); app = cs(pm.getApplicationLabel(pm.getApplicationInfo(sbn.getPackageName(), 0))).trim(); } catch (Exception ignored) {}
 
-            boolean samsung = SAMSUNG.matcher(big).find() || SAMSUNG.matcher(text).find();
-            boolean listed = false;
-            for (String a : Store.apps(this).split(",")) { if (!a.trim().isEmpty() && a.trim().equalsIgnoreCase(app)) { listed = true; break; } }
-            if (!samsung && !listed) return;
+            String card = Cards.match(app, big, text);
+            if (card == null || !Store.isOn(this, card)) return;
 
             // MacroDroid 때와 같은 형식: {큰 본문} ||| {앱 이름} ||| {제목} ||| {본문}
             String body = big + " ||| " + app + " ||| " + title + " ||| " + text;
@@ -53,13 +50,12 @@ public class NotifService extends NotificationListenerService {
                 if (t != null && now - t < DEDUP_MS) return;
                 seen.put(body, now);
             }
-            String first = big.replace('\n', ' ').replace('\r', ' ');
-            Sender.submit(this, body, app + " " + (first.length() > 28 ? first.substring(0, 28) + "…" : first));
+            Cards.Pay p = Cards.parse(card, title, big, text);
+            Sender.submit(this, body, Store.addHist(this, card, p));
         } catch (Exception ex) {
-            Store.log(this, "알림 처리 오류: " + ex.getClass().getSimpleName());
+            Log.w("LedgerNotif", "알림 처리 오류", ex);
         }
     }
 
-    @Override public void onListenerConnected() { Store.log(this, "알림 읽기 시작"); Sender.flushAsync(this, null); }
-    @Override public void onListenerDisconnected() { Store.log(this, "알림 읽기 끊김"); }
+    @Override public void onListenerConnected() { Sender.flushAsync(this, null); }
 }

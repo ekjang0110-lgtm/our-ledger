@@ -521,3 +521,4 @@ body.pindrag .side{outline:2px dashed rgba(255,255,255,.55);outline-offset:-6px}
 .gch text{font-size:19px}.gtr{font-size:13px;gap:4px;padding-inline:4px}.txcards{grid-template-columns:minmax(0,1fr)}.txr{gap:6px;padding-inline:2px;font-size:13.5px}.txr input{font-size:16px;padding:7px 5px;letter-spacing:-.03em}.mtabs button{padding:7px 11px;font-size:13px}}
 @media(max-width:700px){.txr.in{grid-template-columns:.8fr 1.1fr 1.1fr}.txr.in small{display:block}.txr input{font-size:15px;padding:7px 4px}}
 @media(min-width:861px) and (max-width:1400px){.lgrid{grid-template-columns:1fr}}
+.appwarn{display:grid;gap:2px;width:100%;max-width:1280px;margin:0 0 12px;text-align:left;border:0;border-radius:12px;padding:13px 16px;background:var(--warn);color:var(--warnink);font:inherit;cursor:pointer}.appwarn span{font-size:13px}

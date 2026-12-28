@@ -61,6 +61,8 @@ export function supabaseStore() {
     async insertBank(rows) { const out = []; for (const part of chunk(rows, 300)) { const { data, error } = await sb.from('ledger_bank_tx').insert(part.map(r => ({ ...pick(r, BANK_COLS), household_id: hid }))).select(); fail(error); out.push(...data); } return out; },
     async updateBank(id, patch) { const { data, error } = await sb.from('ledger_bank_tx').update(pick(patch, BANK_COLS)).eq('id', id).select().single(); fail(error); return data; },
     async deleteBank(id) { const { error } = await sb.from('ledger_bank_tx').delete().eq('id', id); fail(error); },
+    // 카드 알림용 개인 키: 서버가 새로 만들어 한 번만 돌려준다(서버에는 해시만 남는다)
+    async notifKey() { const { data, error } = await sb.rpc('ledger_notif_key_issue'); fail(error); return data; },
     async importBank(account, rows, synced) { const { data, error } = await sb.rpc('ledger_import_bank', { p_account: account, p_rows: rows, p_synced: synced }); fail(error); return data; },
     async setBill(bill_month, card, actual, note) { const row = { household_id: hid, bill_month, card, actual, note: note || '' }; const { error } = await sb.from('ledger_card_bills').upsert(row); fail(error); return row; },
     async saveClose(month, snapshot, memo) { const { data: u } = await sb.auth.getUser(); const row = { household_id: hid, month, snapshot, memo: memo || '', closed_at: new Date().toISOString(), closed_by: u.user.id }; const { error } = await sb.from('ledger_closes').upsert(row); fail(error); return row; },
@@ -75,7 +77,7 @@ export function demoStore(seed) {
     mode: 'demo',
     async session() { return { user: { id: 'demo', email: 'demo@local' } }; }, onAuth() { }, async signIn() { }, async signUp() { return true; }, async signOut() { },
     async membership() { return { household: { id: 'demo', name: '데모 가계부', invite_code: 'DEMO', max_members: 2 }, members: [{ user_id: 'demo', display_name: '은경' }], me: { user_id: 'demo', display_name: '은경' } }; },
-    async create() { }, async join() { },
+    async create() { }, async join() { }, async notifKey() { return 'nk_demo_000000000000000000000000'; },
     async loadAll() { return structuredClone(db); },
     async saveDoc(k, v, force) { if (!force && (dver[k] || 0) !== (seen[k] || 0)) { seen[k] = dver[k]; const err = new Error('다른 곳에서 먼저 저장했습니다.'); err.conflict = { value: structuredClone(db.docs[k]), updated_by: 'peer' }; throw err; } db.docs[k] = structuredClone(v); dver[k] = (dver[k] || 0) + 1; seen[k] = dver[k]; },
     // 시험용: 다른 사람이 저장한 것처럼 문서를 바꾼다
