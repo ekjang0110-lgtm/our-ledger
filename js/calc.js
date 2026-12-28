@@ -209,17 +209,21 @@ export function onnuriSummary(ctx) {
 export function goalTracker(ctx, today = todayStr()) {
   const g = ctx.goals || {}, master = ctx.master; const sc = g.scenario || {};
   const incomePlan = sum(master.incomes || [], i => i.amount);
-  const fixed = sum(master.fixed_cash || [], f => f.amount) + sum(master.fixed_card || [], f => f.budget);
+  const curM = today.slice(0, 7); // 종료월이 지난 고정지출은 뺀다
+  const fixed = sum((master.fixed_cash || []).filter(f => !f.until || f.until >= curM), f => f.amount) + sum(master.fixed_card || [], f => f.budget);
   const surplus = incomePlan - fixed - num(sc.monthly_variable);
   const start = g.tracker_start || master.start_month; const endM = (g.wedding_date || g.target_date || '').slice(0, 7) || addMonth(start, 24);
   const rows = []; let planCum = num(g.base_cumulative), actCum = num(g.base_cumulative);
   for (let m = start; monthDiff(m, endM) >= 0 && rows.length < 60; m = addMonth(m, 1)) {
-    const actual = bankCat(ctx, m, '저축') + bankCat(ctx, m, '대출상환'); planCum += surplus; actCum += actual;
+    // 실적 = 통장 저축 + 대출 원금 상환(추적 시작 뒤 새로 받은 대출 제외)
+    const actual = bankCat(ctx, m, '저축') + (m <= curM ? sum((ctx.loans || []).filter(l => !l.start || l.start.slice(0, 7) < start), l => num((l.plan || {})[m])) : 0); planCum += surplus; actCum += actual;
     rows.push({ month: m, plan: surplus, planCum, actual, actCum, diff: actCum - planCum, rate: g.target ? actCum / g.target : null });
   }
   const cur = rows.filter(r => r.month <= today.slice(0, 7)).pop();
   const total = surplus * num(sc.months) + num(sc.loan_payoff) + num(sc.interest_saving);
-  return { incomePlan, fixed, variable: num(sc.monthly_variable), surplus, months: num(sc.months), projected: surplus * num(sc.months), total, gap: total - num(g.target), rows, achieved: cur ? cur.actCum : num(g.base_cumulative), rate: g.target ? (cur ? cur.actCum : num(g.base_cumulative)) / g.target : null,
+  const got = cur ? cur.actCum : num(g.base_cumulative), monthsLeft = g.target_date ? Math.max(0, monthDiff(curM, g.target_date.slice(0, 7))) : 0;
+  const need = g.target_date ? Math.ceil(Math.max(0, num(g.target) - got) / Math.max(1, monthsLeft)) : null;
+  return { monthsLeft, need, incomePlan, fixed, variable: num(sc.monthly_variable), surplus, months: num(sc.months), projected: surplus * num(sc.months), total, gap: total - num(g.target), rows, achieved: cur ? cur.actCum : num(g.base_cumulative), rate: g.target ? (cur ? cur.actCum : num(g.base_cumulative)) / g.target : null,
     dday: g.target_date ? Math.round((new Date(g.target_date) - new Date(today)) / 86400000) : null };
 }
 
@@ -234,7 +238,7 @@ export function taxSummary(ctx) {
   const tax = ctx.tax || {}; const P = tax.params || {}; const out = {};
   for (const [person, info] of Object.entries(tax.people || {})) {
     const from = tax.auto_start || `${tax.year}-01-01`, to = `${tax.year}-12-31`;
-    const rs = ctx.rows.filter(r => r.person === person && r.used_date >= from && r.used_date <= to && r.amount > 0);
+    const rs = ctx.rows.filter(r => r.person === person && r.used_date >= from && r.used_date <= to && r.amount > 0 && !/취소완료/.test(r.label || ''));
     const auto = { 신용: 0, 대중교통: 0, 제외: 0 }; rs.forEach(r => { auto[taxClass(tax, r.merchant)] += r.amount; });
     const man = info.manual || {}; const S = num(info.salary); const low = S <= num(P.culture_salary);
     const credit = auto.신용 + num(man.credit), debit = num(man.debit), market = num(man.market), transit = auto.대중교통 + num(man.transit), culture = num(man.culture);
