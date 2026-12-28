@@ -87,6 +87,12 @@ export function accountBalance(ctx, name, untilExclusive) {
   return num(a.opening) + sum(ctx.bank.filter(b => b.account === name && b.tx_date >= from && (!untilExclusive || b.tx_date < untilExclusive)), b => num(b.deposit) - num(b.withdrawal));
 }
 
+// 은행 파일에 아직 안 들어온 토스 알림 임시 건(파일의 마지막 거래보다 뒤)을 빼고, 은행 잔액과 견줄 장부 잔액을 낸다
+export const isPending = b => b.source === 'notif';
+export function syncedBalance(ctx, name, sync) {
+  const last = String(sync.last_ref || '').slice(5, 24);
+  return accountBalance(ctx, name, addDay(sync.last_date)) - sum(ctx.bank.filter(b => b.account === name && isPending(b) && b.tx_date === sync.last_date && String(b.source_ref || '').slice(5, 24) > last), b => num(b.deposit) - num(b.withdrawal));
+}
 export function loanBalance(loan, m) { return Math.max(0, num(loan.balance) - sum(Object.entries(loan.plan || {}).filter(([k]) => k > (loan.base_month || '') && k <= m), ([, v]) => v)); }
 
 export function monthSummary(ctx, m, today = todayStr()) {
@@ -350,10 +356,13 @@ export function cashFlow(ctx, m, today = todayStr()) {
   const rows = []; let bal = start;
   if (carry) { if (bal !== null) bal += carry; rows.push({ day: 1, date: carryRows[0].tx_date, label: `${carryRows.map(b => b.memo).join(', ')}`, note: `${carryRows.map(b => b.tx_date).join(', ')} 입금 → 이번 달 1일 수입으로 봄`, category: '급여', inn: carry, out: 0, actual: true, bal, id: carryRows[0].id }); }
   acts.filter(b => b.tx_date <= (covered || '0000')).forEach(b => { if (bal !== null) bal += num(b.deposit) - num(b.withdrawal); rows.push({ day: Number(b.tx_date.slice(8)), date: b.tx_date, label: b.memo, note: b.note, category: b.category, inn: num(b.deposit), out: num(b.withdrawal), actual: true, bal, id: b.id }); });
-  plan.filter(p => p.day > coveredDay).forEach(p => { if (bal !== null) bal += p.inn - p.out; rows.push({ ...p, actual: false, bal }); });
+  // 알림으로 하루 중간까지만 들어온 날은, 아직 안 일어난 그날 예정을 남겨 둔다
+  const lastDay = acts.filter(b => b.tx_date === covered), partial = m === cur && lastDay.some(isPending) && !(sync && sync.synced >= covered);
+  const happened = p => lastDay.some(b => { const inn = num(b.deposit), out = num(b.withdrawal); return p.inn ? inn > 0 && (inn === num(p.inn) || (b.category === '급여' && (b.memo || '').includes(p.person))) : out > 0 && (out === num(p.out) || (p.kind === 'card' && b.category === '카드대금' && (b.memo || '').includes(p.person))); });
+  plan.filter(p => p.day > coveredDay || (partial && p.day === coveredDay && !happened(p))).forEach(p => { if (bal !== null) bal += p.inn - p.out; rows.push({ ...p, actual: false, bal }); });
   const nextSalary = 0;
   const low = rows.reduce((a, r) => r.bal !== null && (a === null || r.bal < a) ? r.bal : a, start);
-  let check = null; if (sync && sync.balance !== null && sync.balance !== undefined && sync.last_date && sync.last_date.slice(0, 7) === m) { const mine = accountBalance(ctx, MAIN, addDay(sync.last_date)); check = { date: sync.last_date, bank: num(sync.balance), mine, diff: mine - num(sync.balance), synced: sync.synced }; }
+  let check = null; if (sync && sync.balance !== null && sync.balance !== undefined && sync.last_date && sync.last_date.slice(0, 7) === m) { const mine = syncedBalance(ctx, MAIN, sync); check = { date: sync.last_date, bank: num(sync.balance), mine, diff: mine - num(sync.balance), synced: sync.synced }; }
   return ctx.memo[key] = { month: m, start, end: bal, rows, covered, coveredDay, nextSalary, low, check, tracked, fixedDay, cardDay };
 }
 export const addDay = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };

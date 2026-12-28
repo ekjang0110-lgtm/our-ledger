@@ -32,12 +32,14 @@ final class Store {
     static void setConn(Context c, String v) { p(c).edit().putString("conn", v).apply(); }
 
     static Set<String> cards(Context c) {
-        Set<String> s = new LinkedHashSet<>(Arrays.asList(p(c).getString("cards", Cards.DEFAULT_ON).split(","))); s.remove(""); return s;
+        Set<String> s = new LinkedHashSet<>(Arrays.asList(p(c).getString("cards", Cards.DEFAULT_ON).split(","))); s.remove("");
+        if (!p(c).getBoolean("toss_set", false)) s.add("toss"); // 3.0에서 올라온 폰은 모임통장을 켠 채로 시작
+        return s;
     }
     static boolean isOn(Context c, String id) { return cards(c).contains(id); }
     static void setOn(Context c, String id, boolean on) {
         Set<String> s = cards(c); if (on) s.add(id); else s.remove(id);
-        p(c).edit().putString("cards", String.join(",", s)).apply();
+        p(c).edit().putString("cards", String.join(",", s)).putBoolean("toss_set", true).apply();
     }
 
     private static JSONArray arr(Context c, String k) { try { return new JSONArray(p(c).getString(k, "[]")); } catch (Exception e) { return new JSONArray(); } }

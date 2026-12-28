@@ -6,11 +6,15 @@ import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 
 /**
- * 켜 둔 카드의 알림만 골라 가계부로 보낸다.
+ * 켜 둔 카드·모임통장의 알림만 골라 가계부로 보낸다.
  * 보내는 조건: 앱 화면에서 켜 둔 카드의 알림일 때(Cards.match).
  * 그 밖의 알림은 읽기만 하고 버린다(저장·전송하지 않음).
  */
@@ -39,16 +43,19 @@ public class NotifService extends NotificationListenerService {
             String app = sbn.getPackageName();
             try { PackageManager pm = getPackageManager(); app = cs(pm.getApplicationLabel(pm.getApplicationInfo(sbn.getPackageName(), 0))).trim(); } catch (Exception ignored) {}
 
-            String card = Cards.match(app, big, text);
+            String card = Cards.match(app, title, big, text, getString(R.string.toss_app));
             if (card == null || !Store.isOn(this, card)) return;
 
             // MacroDroid 때와 같은 형식: {큰 본문} ||| {앱 이름} ||| {제목} ||| {본문}
             String body = big + " ||| " + app + " ||| " + title + " ||| " + text;
+            // 토스 알림에는 거래 시각이 없다. 늦게 보내거나 두 폰에서 보내도 같은 거래로 알아보도록 알림이 뜬 시각을 붙인다.
+            String once = card.equals("toss") ? sbn.getKey() + body : body;
+            if (card.equals("toss")) { SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US); f.setTimeZone(TimeZone.getTimeZone("Asia/Seoul")); body += " ||| " + f.format(new Date(sbn.getPostTime())); }
             long now = System.currentTimeMillis();
             synchronized (seen) {
-                Long t = seen.get(body);
+                Long t = seen.get(once);
                 if (t != null && now - t < DEDUP_MS) return;
-                seen.put(body, now);
+                seen.put(once, now);
             }
             Cards.Pay p = Cards.parse(card, title, big, text);
             Sender.submit(this, body, Store.addHist(this, card, p));

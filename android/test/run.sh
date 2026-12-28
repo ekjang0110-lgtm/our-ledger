@@ -19,10 +19,14 @@ adb wait-for-device; for i in $(seq 1 40); do adb shell 'echo -e "GET /our-ledge
 adb logcat -c; adb shell am start -W -n $P/app.ourledger.notif.WebActivity; sleep 25; shot 1_setup
 adb shell cmd notification allow_listener $P/app.ourledger.notif.NotifService; adb shell dumpsys deviceidle whitelist +$P; sleep 2
 adb shell input keyevent HOME; sleep 1; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 3; shot 2_step3
-tap "연결 시험 보내기"; sleep 3; shot 3_done; tap "완료"; shot 4_empty
+tap "연결 시험 보내기"; sleep 3; shot 3_done; adb shell input keyevent BACK; sleep 1; shot 4_empty
 adb shell "cmd notification post -t 카드 a1 '[Web발신] 삼성1234승인 테*트 12,300원 일시불 12/28 18:11 예시상점 누적100,000원'"; sleep 4
 adb shell "cmd notification post -t 카드 a2 '[Web발신] 삼성1234취소 테*트 5,000원 일시불 12/28 18:20 예시카페'"; sleep 3
-adb shell "cmd notification post -t 광고 a3 '카드와 무관한 알림'"; sleep 3; shot 5_main
+adb shell "cmd notification post -t 광고 a3 '카드와 무관한 알림'"; sleep 2
+adb shell "cmd notification post -t '123,000원 입금' b1 '홍길동 → 내 급여통장 모임통장'"; sleep 2
+adb shell "cmd notification post -t '입출금' b2 '1,000원 출금 | 내 급여통장 모임통장 → 김예시'"; sleep 2
+adb shell "cmd notification post -t '60,000원 자동이체' b3 '내 토스뱅크 모임통장 → 황예시(예시관리 (예시빌 관리비)'"; sleep 2
+adb shell "cmd notification post -t '내일은 급여통장 모임통장에서 60,000원 나가는 날' b4 '잔액을 확인해보세요'"; adb shell "cmd notification post -t '9,000원 입금' b5 '개인 → 내 토스뱅크 통장'"; sleep 3; shot 5_main
 tap "읽는 카드 바꾸기"; tap "현대카드"; shot 6_cards; adb shell input keyevent BACK; sleep 1; shot 6b_main
 adb shell svc wifi disable; adb shell svc data disable; sleep 4
 adb shell "cmd notification post -t 카드 a4 '[Web발신] 삼성1234승인 테*트 7,700원 일시불 12/28 18:30 끊김상점'"; sleep 22; shot 6c_offline

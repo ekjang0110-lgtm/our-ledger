@@ -1,5 +1,5 @@
-import * as C from './calc.js?v=36';
-import { supabaseStore, demoStore } from './store.js?v=35';
+import * as C from './calc.js?v=37';
+import { supabaseStore, demoStore } from './store.js?v=36';
 import { gridFromBuffer, parseGrid, pickCard, cardKey, parseTossGrid } from './parse.js?v=30';
 import { decryptOffice, isEncryptedOffice } from './decrypt.js?v=30';
 import { bioAvailable, bioEnabled, bioEnable, bioDisable, bioUnlock, bioAsked, markAsked } from './biolock.js?v=32';
@@ -93,7 +93,7 @@ let appSeen = '';
 window.__appResume = async () => { if (!S.member || !S.data) return; await appLink(); const i = appInfo(), k = i ? `${i.key}|${i.listener}|${i.conn}` : ''; if (k !== appSeen && !isEditing()) { appSeen = k; render(); } };
 // 연결·권한이 풀렸으면 홈 위에 알린다
 function appBanner() { const i = appInfo(); if (!i || !i.shown || S.route !== 'home') return ''; const bad = !i.key || i.conn === 'auth' ? '카드 알림 연결이 풀렸어요' : !i.listener ? '카드 알림 권한이 꺼져 있어요' : ''; return bad ? `<button class="appwarn" data-act="alertsOpen"><b>${bad}</b><span>결제가 자동으로 안 들어와요. 눌러서 고치기 ›</span></button>` : ''; }
-function viewAlerts() { return sec('카드 알림', `<p>안드로이드용 가계부 앱을 설치하면 카드 결제 알림이 자동으로 들어옵니다. 이 화면은 웹 브라우저라 알림을 읽을 수 없습니다.</p><p class="gtip"><b>읽을 수 있는 카드</b> 롯데카드, KB국민카드, 삼성카드(문자). 현대카드는 확인 중이라 파일로 올려 주세요.</p><div class="row gap"><a class="btn" href="${APK}">안드로이드 앱 받기</a></div><p class="muted small">설치한 뒤 같은 이메일로 로그인하면 자동으로 연결됩니다.</p>`); }
+function viewAlerts() { return sec('카드 알림', `<p>안드로이드용 가계부 앱을 설치하면 카드 결제와 토스 모임통장 입출금 알림이 자동으로 들어옵니다. 이 화면은 웹 브라우저라 알림을 읽을 수 없습니다.</p><p class="gtip"><b>읽을 수 있는 카드</b> 롯데카드, KB국민카드, 삼성카드(문자), 토스 모임통장. 현대카드는 확인 중이라 파일로 올려 주세요.</p><div class="row gap"><a class="btn" href="${APK}">안드로이드 앱 받기</a></div><p class="muted small">설치한 뒤 같은 이메일로 로그인하면 자동으로 연결됩니다.</p>`); }
 async function enter() {
   app.innerHTML = '<div class="boot">불러오는 중…</div>';
   try {
@@ -537,20 +537,20 @@ function viewBank() {
   const cf = (!acc || acc === '모임통장') && thisMonth ? C.cashFlow(S.ctx, m) : null; const upc = cf && cf.tracked ? cf.rows.filter(t => !t.actual) : [];
   const side = upc.length ? `<div class="bk-next"><span class="bk-ct">${mo}월 남은 예정 ${upc.length}건${acc ? '' : ' · 모임통장'}</span><ul>${upc.slice(0, 4).map(t => `<li><span>${t.day}일</span><b>${esc(t.label)}</b><em class="${C.num(t.inn) ? 'in' : ''}">${C.num(t.inn) ? '+' + won(t.inn) : '−' + won(t.out)}</em></li>`).join('')}${upc.length > 4 ? `<li class="more"><span></span><b>외 ${upc.length - 4}건</b><em>${won(upc.slice(4).reduce((a, t) => a + C.num(t.inn) - C.num(t.out), 0))}</em></li>` : ''}</ul>
       <div class="bk-end"><span>월말 예상 잔액${cf.nextSalary ? ' <small>다음 달 월급 포함</small>' : ''}</span><b class="${cf.end < 0 ? 'neg' : ''}">${won(cf.end)}</b></div></div>` : '';
-  const sy = (ms.bank_sync || {})[acc || '모임통장']; const syd = sy ? C.accountBalance(S.ctx, acc || '모임통장', C.addDay(sy.last_date)) - C.num(sy.balance) : 0;
+  const sy = (ms.bank_sync || {})[acc || '모임통장']; const syd = sy ? C.syncedBalance(S.ctx, acc || '모임통장', sy) - C.num(sy.balance) : 0; const pend = S.ctx.bank.filter(b => C.isPending(b) && names.includes(b.account)).length;
   const WD = ['일', '월', '화', '수', '목', '금', '토']; const ico = { 수입: '↓', 지출: '↑', 이동: '⇄', 미분류: '?' };
   const shown = days.map(d => ({ ...d, rows: d.rows.filter(b => !gf || grpOf(b) === gf) })).filter(d => d.rows.length); if (S.bankSort !== 'asc') { shown.reverse(); shown.forEach(d => d.rows = d.rows.slice().reverse()); }
   const tile = (k, v, sub, cls) => `<button type="button" class="bk-tile ${cls}${gf === k ? ' on' : ''}" data-act="bankGrp" data-v="${k}"><span><i>${ico[k]}</i>${k} <small>${cnt[k]}건</small></span><b>${v}</b><small>${sub}</small></button>`;
   return `<div class="bk-top"><div class="chips scroll grow">${accts.map(a => `<button class="chip ${acc === a.name ? 'on' : ''}" data-act="bankFilter" data-v="${esc(a.name)}">${esc(a.name)}</button>`).join('')}<button class="chip ${!acc ? 'on' : ''}" data-act="bankFilter" data-v="">전체 합산</button></div><button class="btn" data-act="bankNew">＋ 거래 추가</button></div>
   <section class="bk-hero${side ? '' : ' solo'}"><div class="bk-main"><span>${esc(acc || '장부 관리 통장 합산')} · ${thisMonth ? '현재 잔액' : `${mo}월 말 잔액`}</span><b class="${end < 0 ? 'neg' : ''}">${tracked ? won(end) : '-'}<small>원</small></b>
-      ${sy ? `<em class="bk-sync ${syd ? 'bad' : ''}">${syd ? `▲ 은행 잔액과 ${won(Math.abs(syd))}원 차이 · 빠진 거래 확인` : '✔ 은행 잔액과 일치'} <small>${sy.last_date} 은행 내역까지 반영</small></em>` : ''}
+      ${sy ? `<em class="bk-sync ${syd ? 'bad' : ''}">${syd ? `▲ 은행 잔액과 ${won(Math.abs(syd))}원 차이 · 빠진 거래 확인` : '✔ 은행 잔액과 일치'} <small>${sy.last_date} 은행 내역까지 반영${pend ? ` · 알림 ${pend}건 임시` : ''}</small></em>` : ''}
       <div class="bk-eq"><div><span>${mo}월 초</span><b>${tracked ? won(start) : '-'}</b></div><i>+</i><div><span>들어온 돈 ${rs.filter(b => b.deposit).length}건</span><b>${won(inn)}</b></div><i>−</i><div><span>나간 돈 ${rs.filter(b => b.withdrawal).length}건</span><b>${won(out)}</b></div></div></div>
     ${side}</section>
   <div class="bk-tiles">${tile('수입', '+' + won(g.수입), '급여·부수입', 'in')}${tile('지출', won(g.지출), '통장에서 바로 나간 생활비', 'out')}${cnt.미분류 ? tile('미분류', won(g.미분류), '분류가 필요해요', 'un') : ''}</div>
-  <section class="card flush"><div class="listhead bk-lh"><span>${gf ? `${gf}만 보는 중 · ` : ''}${shown.reduce((a, d) => a + d.rows.length, 0)}건${gf ? ` <button type="button" class="linkbtn" data-act="bankGrp" data-v="">전체 보기</button>` : ''}</span><span class="bk-tools"><button class="btn ghost sm" data-act="bankSort">${S.bankSort === 'asc' ? '↑ 오래된 순' : '↓ 최신 순'}</button><label class="btn ghost sm">은행 파일<input type="file" id="bankfile" accept=".xlsx,.xls" hidden></label><button class="btn ghost sm" data-act="bankPaste">붙여넣기</button></span></div>
+  <section class="card flush"><div class="listhead bk-lh"><span>${gf ? `${gf}만 보는 중 · ` : ''}${shown.reduce((a, d) => a + d.rows.length, 0)}건${gf ? ` <button type="button" class="linkbtn" data-act="bankGrp" data-v="">전체 보기</button>` : ''}</span><span class="bk-tools"><button class="btn ghost sm" data-act="bankSort">${S.bankSort === 'asc' ? '↑ 오래된 순' : '↓ 최신 순'}</button><label class="btn ghost sm">은행 파일<input type="file" id="bankfile" accept=".xlsx,.xls" hidden></label><button class="btn ghost sm" data-act="bankPaste">붙여넣기</button><button class="btn ghost sm" data-act="bankMatch">잔액 맞추기</button></span></div>
   ${shown.length ? shown.map(d => `<div class="bk-day"><div class="bk-dh"><b>${Number(d.date.slice(5, 7))}월 ${Number(d.date.slice(8))}일 <small>${WD[new Date(d.date + 'T00:00:00').getDay()]}요일</small></b><span>${d.bal === null ? '' : `잔액 <b class="${d.bal < 0 ? 'neg' : ''}">${won(d.bal)}</b>`}</span></div>
     ${d.rows.map(b => { const k = grpOf(b); const dep = C.num(b.deposit), wd = C.num(b.withdrawal); return `<div class="bk-row${fl('bankun', k === '미분류')}" data-act="bankEdit" data-id="${b.id}" tabindex="0"><i class="bk-ic ${k === '수입' ? 'in' : k === '지출' ? 'out' : k === '이동' ? 'mv' : 'un'}">${ico[k]}</i>
-      <div class="bk-t"><b>${esc(b.memo)}</b><span>${b.fixed && b.category !== '고정' ? tag('고정', 'fix') : ''}${k === '미분류' ? tag('! 미분류', 'warn') : tag(b.category, k === '수입' ? 'ok' : k === '이동' ? 'wait' : 'cat')}<small>${!acc ? esc(b.account) + (b.note ? ' · ' : '') : ''}${esc(b.note || '')}</small></span></div>
+      <div class="bk-t"><b>${esc(b.memo)}</b><span>${C.isPending(b) ? tag('임시 · 은행 파일 전', 'tmp') : ''}${b.fixed && b.category !== '고정' ? tag('고정', 'fix') : ''}${k === '미분류' ? tag('! 미분류', 'warn') : tag(b.category, k === '수입' ? 'ok' : k === '이동' ? 'wait' : 'cat')}<small>${!acc ? esc(b.account) + (b.note ? ' · ' : '') : ''}${esc(C.isPending(b) ? (b.note || '').replace(/^임시입력 · /, '') : b.note || '')}</small></span></div>
       <div class="bk-a"><b class="${dep ? 'pos' : ''}">${dep ? '+' + won(dep) : '−' + won(wd)}</b>${b.bal === null ? '' : `<small>${won(b.bal)}</small>`}</div></div>`; }).join('')}</div>`).join('') : '<div class="empty">이 조건의 통장 거래가 없습니다.</div>'}</section>
   <p class="muted small">잔액은 기초잔액 기준일(${esc(from)}) 이후 거래부터 계산합니다. 그 이전 달은 잔액 없이 내역만 보입니다. <b>수입</b>(급여·부수입)만 수입에, <b>지출</b>은 예산 실행에 잡히고, <b>이동</b>(이체·정산입금·카드대금·저축·대출상환)은 수입·지출에 잡히지 않습니다.</p>`;
 }
@@ -580,8 +580,21 @@ function bankPasteModal() {
       run(async () => { S.data.bank_tx.push(...await S.store.insertBank(ok.map(p => p.row))); closeModal(); rebuild(); render(); }, `${ok.length}건을 저장했습니다.`); };
   });
 }
-function bankModal(b) {
-  const ms = master(); const isNew = !b; b = b || { tx_date: C.todayStr().slice(0, 7) === S.month ? C.todayStr() : `${S.month}-01`, account: '모임통장', memo: '', deposit: 0, withdrawal: 0, category: '', fixed: false, note: '' };
+// 토스에 보이는 잔액과 장부 잔액을 견준다. 차이를 임의로 채우지 않고, 빠진 거래를 찾아 적게 한다.
+function bankMatchModal() {
+  const accts = (master().accounts || []).filter(a => a.tracked).map(a => a.name);
+  openModal(`<h2>잔액 맞추기</h2><p class="muted small">토스 앱에 보이는 지금 잔액을 적으면 장부와 견줘 드려요.</p>
+  <form id="matchform" class="form" autocomplete="off"><label>통장<select name="account">${options(accts, S.bankFilter || '모임통장')}</select></label><label>토스에 보이는 잔액${moneyInput('real', '')}</label>
+  <div class="full" id="matchout"></div><div class="actions full"><button type="button" class="btn ghost" data-act="modalClose">닫기</button><button class="btn">비교하기</button></div></form>`, sheet => {
+    const form = sheet.querySelector('#matchform'), out = sheet.querySelector('#matchout'); const clear = () => { out.innerHTML = ''; }; form.elements.real.addEventListener('input', clear); form.elements.account.onchange = clear;
+    form.onsubmit = e => { e.preventDefault(); if (!form.elements.real.value.trim()) return toast('토스에 보이는 잔액을 적어 주세요.', true);
+      const account = form.elements.account.value, real = toNum(form.elements.real.value), book = C.accountBalance(S.ctx, account), d = real - book;
+      out.innerHTML = `<div class="rawinfo"><span>장부 잔액 ${won(book)}원 · 토스 잔액 ${won(real)}원</span><b>${d ? `장부가 ${won(Math.abs(d))}원 더 ${d < 0 ? '많아요' : '적어요'}` : '✔ 딱 맞아요'}</b></div>${d ? `<p class="muted small">장부에 빠진 ${d < 0 ? '출금' : '입금'}이 있을 수 있어요. 토스 거래내역과 견줘 보고 빠진 거래를 적어 주세요. 여러 건이면 한 건씩 나눠 적으세요. 나중에 은행 파일이 오면 같은 날짜·금액끼리 자동으로 이어집니다.</p><button type="button" class="btn" id="matchadd">빠진 거래 적기</button>` : ''}`;
+      const add = out.querySelector('#matchadd'); if (add) add.onclick = () => { closeModal(); bankModal(null, { account, tx_date: C.todayStr(), deposit: d > 0 ? d : 0, withdrawal: d < 0 ? -d : 0 }); }; };
+  });
+}
+function bankModal(b, preset) {
+  const ms = master(); const isNew = !b; b = b || { tx_date: C.todayStr().slice(0, 7) === S.month ? C.todayStr() : `${S.month}-01`, account: '모임통장', memo: '', deposit: 0, withdrawal: 0, category: '', fixed: false, note: '', ...preset };
   const list = ms.bank_categories || []; const cats = (b.category && !list.includes(b.category)) ? [...list, b.category] : list;
   const catOpts = `<option value="">미분류</option>` + Object.keys(C.BANK_GROUPS).map(gp => `<optgroup label="${gp}">${options(cats.filter(c => C.bankGroup(c) === gp), b.category)}</optgroup>`).join('');
   openModal(`<h2>${isNew ? '통장 거래 추가' : '통장 거래'}</h2><form id="bankform" class="form" autocomplete="off">
@@ -951,6 +964,7 @@ const ACT = {
   cardKind(el) { S.cardFilter.kind = el.dataset.v; S.sel.clear(); if (location.hash === '#/cards') render(); },
   bankGrp(el) { S.bankGrp = S.bankGrp === el.dataset.v ? '' : el.dataset.v; render(); },
   bankNew() { bankModal(null); },
+  bankMatch() { bankMatchModal(); },
   bankEdit(el) { bankModal(S.data.bank_tx.find(b => b.id === Number(el.dataset.id))); },
   fixedDone(el) { const s = C.monthSummary(S.ctx, S.month); const f = s.fixedCash[Number(el.dataset.i)]; const ms = master();
     run(async () => {

@@ -76,6 +76,7 @@ public class NotifActivity extends Activity {
         else if (auth) hero(root, "연결이 풀렸어요", "가계부로 보내지 못하고 있어요", "다시 연결하기", this::relink);
         else good(root, waiting);
 
+        if (!bad) u.add(root, u.line("가계부로 가기", this::finish), 12);
         if (bad) {
             LinearLayout b = u.add(root, u.box(Ui.WHITE, 16, 18, 16, 6), 16); u.add(b, u.heading("상태 확인", 16), 0); u.line(b, 12);
             check(b, "알림 접근 권한", on ? "켜짐" : "꺼짐", on); u.line(b, 0);
@@ -100,7 +101,7 @@ public class NotifActivity extends Activity {
     }
     private void hero(LinearLayout root, String t, String sub, String btn, Runnable go) { LinearLayout b = u.add(root, u.box(Ui.WARN, 20, 20, 22, 20), 16); heroHead(b, false, t, sub); u.add(b, u.solid(btn, Ui.WARN_BTN, go), 16); }
     private void good(LinearLayout root, int waiting) {
-        LinearLayout b = u.add(root, u.box(Ui.BRAND, 20, 20, 22, 20), 16); heroHead(b, true, "정상 작동 중", "카드 결제 알림을 읽고 있어요");
+        LinearLayout b = u.add(root, u.box(Ui.BRAND, 20, 20, 22, 20), 16); heroHead(b, true, "정상 작동 중", "카드·모임통장 알림을 읽고 있어요");
         int today = 0; String day = day(System.currentTimeMillis()); JSONArray h = Store.hist(this);
         for (int i = 0; i < h.length(); i++) { JSONObject o = h.optJSONObject(i); if (o != null && o.optBoolean("pay") && o.optString("state").equals("ok") && day(o.optLong("t")).equals(day)) today++; }
         LinearLayout r = u.add(b, u.row(), 16); stat(r, "오늘 보냄", today, 0); stat(r, "보내기 대기", waiting, 10);
@@ -109,7 +110,7 @@ public class NotifActivity extends Activity {
     private void check(LinearLayout b, String name, String state, boolean ok) { LinearLayout r = u.add(b, u.row(), 0); r.setPadding(0, u.dp(12), 0, u.dp(12)); u.grow(r, u.text(name, 15, Ui.INK, false), 0); u.fix(r, u.pill(state, ok), WRAP, WRAP, 8); }
 
     private void readCards(LinearLayout root) {
-        LinearLayout b = u.add(root, u.box(Ui.WHITE, 16, 18, 4, 16), 16); LinearLayout r = u.add(b, u.row(), 0); u.grow(r, u.heading("읽는 카드", 16), 0);
+        LinearLayout b = u.add(root, u.box(Ui.WHITE, 16, 18, 4, 16), 16); LinearLayout r = u.add(b, u.row(), 0); u.grow(r, u.heading("읽는 카드·통장", 16), 0);
         TextView ch = u.fix(r, u.link("바꾸기", () -> go(CARDS)), WRAP, WRAP, 0); ch.setPadding(u.dp(16), 0, 0, 0); ch.setContentDescription("읽는 카드 바꾸기");
         LinearLayout g = null; int n = 0; Set<String> on = Store.cards(this);
         for (Cards.Card c : Cards.ALL) { if (!on.contains(c.id)) continue;
@@ -117,7 +118,7 @@ public class NotifActivity extends Activity {
             LinearLayout k = u.grow(g, u.col(), n % 3 == 0 ? 0 : 10); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, u.dp(58)); k.addView(u.card(c.color, 9, true), lp);
             TextView t = u.add(k, u.text(c.ready ? c.name : c.name + " (확인 중)", 14, Ui.INK, false), 7); t.setGravity(Gravity.CENTER); n++; }
         while (n % 3 != 0) { u.grow(g, new View(this), 10).getLayoutParams().height = 0; n++; }
-        if (n == 0) u.add(b, u.text("켜 둔 카드가 없어요. 바꾸기를 눌러 쓰는 카드를 켜 주세요.", 14, Ui.MUT, false), 0);
+        if (n == 0) u.add(b, u.text("켜 둔 것이 없어요. 바꾸기를 눌러 쓰는 카드·통장을 켜 주세요.", 14, Ui.MUT, false), 0);
     }
     private static String day(long t) { return new SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(new Date(t)); }
     private void history(LinearLayout root) {
@@ -130,7 +131,7 @@ public class NotifActivity extends Activity {
             String when = new SimpleDateFormat(day(t).equals(today) ? "HH:mm" : "M월 d일 HH:mm", Locale.KOREA).format(new Date(t));
             String s = st.equals("ok") ? cancel ? "취소 보냄" : "보냄" : st.equals("limit") ? "하루 한도 초과" : wait.contains(t) ? "대기" : "못 보냄"; boolean fine = st.equals("ok");
             u.line(b, i == 0 ? 8 : 0); LinearLayout r = u.add(b, u.row(), 0); r.setPadding(0, u.dp(11), 0, u.dp(11)); u.fix(r, u.card(c.color, 4, false), 26, 18, 0);
-            LinearLayout m = u.grow(r, u.col(), 12); String shop = pay ? o.optString("shop").isEmpty() ? c.full : o.optString("shop") : c.ready ? "결제 외 알림" : "알림 형식 모으는 중";
+            LinearLayout m = u.grow(r, u.col(), 12); String shop = pay ? o.optString("shop").isEmpty() ? c.full : o.optString("shop") : c.ready ? c.id.equals("toss") ? "읽지 못한 통장 알림" : "결제 외 알림" : "알림 형식 모으는 중";
             u.add(m, u.text(shop, 14.5f, pay ? Ui.INK : Ui.MUT, pay), 0); u.add(m, u.text(c.name + " · " + when, 12.5f, Ui.MUT, false), 3);
             LinearLayout e = u.fix(r, u.col(), WRAP, WRAP, 10); e.setGravity(Gravity.END); if (pay) u.fix(e, u.text((cancel ? "-" : "") + o.optString("amount"), 14.5f, Ui.INK, true), WRAP, WRAP, 0);
             u.fix(e, u.text(s, 12.5f, fine ? cancel || !pay ? Ui.MUT : Ui.BRAND2 : 0xFF7A4B00, false), WRAP, WRAP, 0); }
@@ -138,13 +139,13 @@ public class NotifActivity extends Activity {
 
     // ---------- 읽을 카드 고르기
     private void cards(LinearLayout root) {
-        u.add(root, u.heading("읽을 카드 고르기", 22), 0); u.add(root, u.text("내가 쓰는 카드만 켜 두세요.", 14, Ui.MUT, false), 6);
+        u.add(root, u.heading("읽을 카드·통장 고르기", 22), 0); u.add(root, u.text("내가 쓰는 것만 켜 두세요.", 14, Ui.MUT, false), 6);
         LinearLayout a = u.add(root, u.box(Ui.WHITE, 16, 18, 16, 4), 16); u.add(a, u.heading("자동으로 들어가요", 16), 0); boolean first = true;
         for (Cards.Card c : Cards.ALL) if (c.ready) { toggle(a, c, first); first = false; }
         LinearLayout p = u.add(root, u.box(Ui.WHITE, 16, 18, 16, 14), 16); u.add(p, u.heading("확인 중이에요", 16), 0); first = true;
         for (Cards.Card c : Cards.ALL) if (!c.ready) { toggle(p, c, first); first = false; }
         TextView n = u.add(p, u.text("켜 두면 알림 형식을 모아요. 자동 입력이 열릴 때까지는 카드사 파일로 올려 주세요.", 13.5f, 0xFF6B4200, false), 2); n.setBackground(u.round(Ui.WARN, 10)); n.setPadding(u.dp(13), u.dp(11), u.dp(13), u.dp(11));
-        u.add(root, u.text("토스뱅크 모임통장은 매일 메일로 가져오고 있어서 여기서는 읽지 않아요. 켠 카드가 아닌 알림은 저장하거나 보내지 않아요.", 13.5f, Ui.MUT, false), 16);
+        u.add(root, u.text("토스는 모임통장 알림만 보내요. 개인 통장과 광고 알림은 저장하거나 보내지 않아요. 끈 카드의 알림도 마찬가지예요.", 13.5f, Ui.MUT, false), 16);
         root.addView(new View(this), new LinearLayout.LayoutParams(1, u.dp(16), 1f));
         u.add(root, u.solid("완료", Ui.BRAND, () -> go(MAIN)), 0);
     }
@@ -178,7 +179,7 @@ public class NotifActivity extends Activity {
             TextView go = u.add(s3, u.solid(testing ? "보내는 중…" : "연결 시험 보내기", Ui.BRAND, this::test), 14); go.setEnabled(!testing);
         }
         root.addView(new View(this), new LinearLayout.LayoutParams(1, u.dp(16), 1f));
-        if (all) u.add(root, u.solid("완료", Ui.BRAND, () -> go(MAIN)), 0); else u.add(root, u.link("나중에 하기", this::finish), 0);
+        if (all) u.add(root, u.solid("가계부로 가기", Ui.BRAND, this::finish), 0); else u.add(root, u.link("나중에 하기", this::finish), 0);
     }
     private LinearLayout stepBox(LinearLayout root, int n, int cur, boolean done, String title, String sub) {
         LinearLayout b = u.add(root, u.box(Ui.WHITE, 16, 18, 16, 16), 16); if (n == cur) b.setBackground(u.outline(Ui.WHITE, 16, Ui.BRAND2, 2)); LinearLayout r = u.add(b, u.row(), 0);

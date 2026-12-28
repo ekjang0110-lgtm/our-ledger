@@ -108,7 +108,7 @@ export function demoStore(seed) {
         if (r.tx_date < open) { r0.before_opening++; continue; } if (!last || r.source_ref > last.source_ref) last = r;
         if (db.bank_tx.some(b => b.source_ref === r.source_ref)) { r0.duplicate++; continue; }
         const hit = db.bank_tx.filter(b => b.account === account && b.tx_date === r.tx_date && (b.deposit || 0) === r.deposit && (b.withdrawal || 0) === r.withdrawal && !String(b.source_ref || '').startsWith('toss|') && b.source !== 'toss').sort((a, b) => a.id - b.id)[0];
-        if (hit) { hit.source_ref = r.source_ref; if (!hit.note) hit.note = r.note; r0.matched++; continue; }
+        if (hit) { hit.source_ref = r.source_ref; if (!hit.note || (hit.source === 'notif' && hit.note === '임시입력 · 토스 알림 기준')) hit.note = r.note; if (hit.source === 'notif') hit.source = 'toss'; r0.matched++; continue; }
         let category = '', fixed = false;
         if (r.kind === '이자입금') category = '부수입'; else if (r.kind === '자동이체') { category = '고정'; fixed = true; } else if (r.deposit > 0 && (m.incomes || []).some(i => Number(i.amount) === r.deposit)) category = '급여';
         else { const prev = db.bank_tx.filter(b => b.account === account && b.memo === r.memo && b.category && b.source === 'toss' && (b.deposit > 0) === (r.deposit > 0)).sort((a, b) => b.tx_date.localeCompare(a.tx_date) || b.id - a.id)[0]; if (prev) { category = prev.category; fixed = !!prev.fixed; } }
