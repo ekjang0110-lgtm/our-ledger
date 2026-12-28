@@ -1,5 +1,5 @@
 import * as C from './calc.js?v=36';
-import { supabaseStore, demoStore } from './store.js?v=34';
+import { supabaseStore, demoStore } from './store.js?v=35';
 import { gridFromBuffer, parseGrid, pickCard, cardKey, parseTossGrid } from './parse.js?v=30';
 import { decryptOffice, isEncryptedOffice } from './decrypt.js?v=30';
 import { bioAvailable, bioEnabled, bioEnable, bioDisable, bioUnlock, bioAsked, markAsked } from './biolock.js?v=32';
@@ -233,9 +233,10 @@ function render() {
 function viewAuth() {
   const up = S.authMode === 'up';
   app.innerHTML = `<div class="auth"><div class="card"><h1>가계부</h1><p class="muted">은경·영민 공동 가계부</p>
-  <form id="authform"><label>이메일<input name="email" type="email" required autocomplete="username"></label><label>비밀번호 (6자 이상)<input name="password" type="password" minlength="6" required autocomplete="${up ? 'new-password' : 'current-password'}"></label>
+  <form id="authform"><label>이메일<input name="email" type="email" required autocomplete="username"></label><label>비밀번호 (6자 이상)<input name="password" type="password" minlength="6" required autocomplete="${up ? 'new-password' : 'current-password'}"></label><label class="chk"><input type="checkbox" id="authshow"> 비밀번호 보기</label>
   <button class="btn wide">${up ? '가입하기' : '로그인'}</button></form>
   <button class="link" data-act="authMode">${up ? '이미 계정이 있어요 → 로그인' : '처음이에요 → 가입하기'}</button><p class="muted small" id="authmsg"></p></div></div>`;
+  document.querySelector('#authshow').onchange = e => { document.querySelector('#authform').password.type = e.target.checked ? 'text' : 'password'; };
   document.querySelector('#authform').onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); run(async () => {
     if (up) { const ok = await S.store.signUp(f.email, f.password); if (!ok) { document.querySelector('#authmsg').textContent = '가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 이 화면에서 로그인해 주세요. (링크를 눌렀을 때 빈 화면이 떠도 정상입니다)'; S.authMode = 'in'; return; } }
     else await S.store.signIn(f.email, f.password);
@@ -873,7 +874,7 @@ function viewAccount() {
   ${S.member.members.length < h.max_members ? `<p>초대 코드: <b class="code">${esc(h.invite_code)}</b></p><p class="muted small">상대방이 이 주소에서 가입한 뒤 "가계부 연결" 화면에 이 코드를 넣으면 같은 가계부를 봅니다. 두 사람이 모두 들어오면 코드는 더 쓸 수 없습니다.</p>` : '<p class="muted small">두 사람이 모두 연결됐습니다.</p>'}`)}
   ${sec('이 기기', `<p class="muted small">${esc(S.session.user.email || '')} (${S.store.mode === 'demo' ? '데모' : '로그인됨'}) · 로그아웃하지 않으면 다시 로그인하지 않아도 됩니다.</p>
     <div class="row gap wrap" id="biobox"><span class="muted small">지문·얼굴 잠금 확인 중…</span></div>
-    <div class="row gap mt"><button class="btn ghost" data-act="logout">로그아웃</button></div>`)}`;
+    <div class="row gap mt"><button class="btn" data-act="pwChange">비밀번호 바꾸기</button><button class="btn ghost" data-act="logout">로그아웃</button></div>`)}`;
 }
 
 async function migrate() {
@@ -891,6 +892,16 @@ const ACT = {
   async bioOn() { try { await bioEnable(S.session.user.email); S.unlocked = true; markSeen(); toast('다음부터 지문·얼굴로 열립니다.'); render(); } catch { toast('설정하지 못했습니다. 이 기기에서 지문·얼굴 인식이 켜져 있는지 확인해 주세요.', true); } },
   bioOff() { bioDisable(); toast('지문·얼굴 잠금을 껐습니다.'); render(); },
   breakdown(el) { breakdownModal(el.dataset.k); },
+  pwChange() {
+    openModal(`<h2>비밀번호 바꾸기</h2><p class="muted small">${esc(S.session.user.email || '')} 계정의 비밀번호를 새로 정합니다. 지금 비밀번호는 몰라도 됩니다.</p><form class="form" id="pwform"><label class="full">새 비밀번호 (8자 이상)<input name="p1" type="password" minlength="8" required autocomplete="new-password"></label><label class="full">한 번 더<input name="p2" type="password" minlength="8" required autocomplete="new-password"></label><label class="full" id="pwcode" hidden>메일로 온 확인 번호<input name="code" inputmode="numeric" autocomplete="one-time-code"></label><label class="chk full"><input type="checkbox" id="pwshow"> 비밀번호 보기</label><p class="full small neg" id="pwmsg" role="alert"></p><div class="actions full"><button type="button" class="btn ghost" id="pwno">취소</button><button class="btn">바꾸기</button></div></form>`, sh => {
+      const f = sh.querySelector('#pwform'), msg = sh.querySelector('#pwmsg'), code = sh.querySelector('#pwcode'); sh.querySelector('#pwno').onclick = closeModal;
+      sh.querySelector('#pwshow').onchange = e => { f.p1.type = f.p2.type = e.target.checked ? 'text' : 'password'; };
+      f.onsubmit = async e => { e.preventDefault(); e.stopPropagation(); msg.textContent = ''; const b = f.querySelector('.btn:not(.ghost)');
+        if (f.p1.value !== f.p2.value) { msg.textContent = '두 칸의 비밀번호가 다릅니다.'; return; } if (!code.hidden && !f.code.value.trim()) { msg.textContent = '메일로 온 확인 번호를 넣어 주세요.'; return; }
+        b.disabled = true; try { const r = await S.store.changePassword(f.p1.value, code.hidden ? '' : f.code.value.trim()); if (r === 'code') { code.hidden = false; f.code.focus(); msg.textContent = '본인 확인을 위해 가입한 메일로 확인 번호를 보냈습니다.'; } else { closeModal(); toast('비밀번호를 바꿨습니다. 새 앱에서 이 비밀번호로 로그인하세요.'); } }
+        catch (x) { msg.textContent = x.message; } finally { b.disabled = false; } };
+    });
+  },
   alertsOpen() { APP?.openAlerts(); },
   logout() { run(async () => { bioDisable(); APP?.clearKey(); await S.store.signOut(); S.session = null; S.member = null; S.data = null; render(); }); },
   modalClose() { closeModal(); },

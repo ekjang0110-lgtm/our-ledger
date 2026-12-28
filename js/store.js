@@ -17,7 +17,13 @@ export function supabaseStore() {
     mode: 'supabase',
     async session() { const { data } = await sb.auth.getSession(); return data.session; },
     onAuth(cb) { sb.auth.onAuthStateChange((ev, s) => cb(ev, s)); },
-    async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); fail(error); },
+    async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password }); if (error && error.code === 'invalid_credentials') throw new Error('이메일이나 비밀번호가 맞지 않습니다.'); fail(error); },
+    // 로그인된 상태에서 비밀번호 바꾸기. 로그인한 지 오래됐으면 서버가 메일 확인 번호를 요구한다 → 'code'
+    async changePassword(password, nonce) {
+      const { error } = await sb.auth.updateUser(nonce ? { password, nonce } : { password }); if (!error) return 'ok';
+      if (error.code === 'reauthentication_needed') { const r = await sb.auth.reauthenticate(); fail(r.error); return 'code'; }
+      throw new Error({ same_password: '지금 쓰는 비밀번호와 같습니다. 그 비밀번호로 로그인하면 됩니다.', weak_password: '너무 쉬운 비밀번호입니다. 더 길게 정해 주세요.', reauthentication_not_valid: '확인 번호가 맞지 않습니다.' }[error.code] || error.message);
+    },
     async signUp(email, password) { const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }); fail(error); return !!data.session; },
     async signOut() { await sb.auth.signOut(); hid = null; },
     async membership() {
@@ -77,7 +83,7 @@ export function demoStore(seed) {
     mode: 'demo',
     async session() { return { user: { id: 'demo', email: 'demo@local' } }; }, onAuth() { }, async signIn() { }, async signUp() { return true; }, async signOut() { },
     async membership() { return { household: { id: 'demo', name: '데모 가계부', invite_code: 'DEMO', max_members: 2 }, members: [{ user_id: 'demo', display_name: '은경' }], me: { user_id: 'demo', display_name: '은경' } }; },
-    async create() { }, async join() { }, async notifKey() { return 'nk_demo_000000000000000000000000'; },
+    async create() { }, async join() { }, async notifKey() { return 'nk_demo_000000000000000000000000'; }, async changePassword(p, n) { return p === 'needcode1' && !n ? 'code' : 'ok'; },
     async loadAll() { return structuredClone(db); },
     async saveDoc(k, v, force) { if (!force && (dver[k] || 0) !== (seen[k] || 0)) { seen[k] = dver[k]; const err = new Error('다른 곳에서 먼저 저장했습니다.'); err.conflict = { value: structuredClone(db.docs[k]), updated_by: 'peer' }; throw err; } db.docs[k] = structuredClone(v); dver[k] = (dver[k] || 0) + 1; seen[k] = dver[k]; },
     // 시험용: 다른 사람이 저장한 것처럼 문서를 바꾼다
