@@ -116,7 +116,7 @@ public class NotifActivity extends Activity {
             if (n % 3 == 0) g = u.add(b, u.row(), n == 0 ? 0 : 12);
             LinearLayout k = u.grow(g, u.col(), n % 3 == 0 ? 0 : 10); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, u.dp(58)); k.addView(u.card(c.color, 9, true), lp);
             TextView t = u.add(k, u.text(c.ready ? c.name : c.name + " (확인 중)", 14, Ui.INK, false), 7); t.setGravity(Gravity.CENTER); n++; }
-        while (n % 3 != 0) { u.grow(g, new View(this), 10); n++; }
+        while (n % 3 != 0) { u.grow(g, new View(this), 10).getLayoutParams().height = 0; n++; }
         if (n == 0) u.add(b, u.text("켜 둔 카드가 없어요. 바꾸기를 눌러 쓰는 카드를 켜 주세요.", 14, Ui.MUT, false), 0);
     }
     private static String day(long t) { return new SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(new Date(t)); }

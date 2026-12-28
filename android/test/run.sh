@@ -24,7 +24,10 @@ adb shell "cmd notification post -t 카드 a1 '[Web발신] 삼성1234승인 테*
 adb shell "cmd notification post -t 카드 a2 '[Web발신] 삼성1234취소 테*트 5,000원 일시불 12/28 18:20 예시카페'"; sleep 3
 adb shell "cmd notification post -t 광고 a3 '카드와 무관한 알림'"; sleep 3; shot 5_main
 tap "읽는 카드 바꾸기"; tap "현대카드"; shot 6_cards; adb shell input keyevent BACK; sleep 1; shot 6b_main
+adb shell svc wifi disable; adb shell svc data disable; sleep 4
+adb shell "cmd notification post -t 카드 a4 '[Web발신] 삼성1234승인 테*트 7,700원 일시불 12/28 18:30 끊김상점'"; sleep 22; shot 6c_offline
+adb shell svc wifi enable; adb shell svc data enable; sleep 12; tap "지금 다시 보내기"; sleep 3; shot 6d_sent
 adb shell cmd notification disallow_listener $P/app.ourledger.notif.NotifService; sleep 1; adb shell input keyevent BACK; sleep 4; shot 7_home_warn
-tap "카드 알림 권한이"; shot 8_problem; adb shell input keyevent BACK; sleep 2
+adb shell input tap 540 460; sleep 2; shot 8_problem; adb shell input keyevent BACK; sleep 2
 adb shell am force-stop $P; adb shell am start -n $P/app.ourledger.notif.WebActivity; sleep 10; shot 9_restart
 adb logcat -d | grep -iE "AndroidRuntime|FATAL|LedgerNotif|chromium.*(Uncaught|ERROR)" | tail -40 > $O/logcat.txt; rm -f $O/u.xml; cat $O/server.log $O/logcat.txt; kill $MOCK; exit 0
