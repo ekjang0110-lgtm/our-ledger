@@ -18,7 +18,7 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk
 adb wait-for-device; for i in $(seq 1 40); do adb shell 'echo -e "GET /our-ledger/index.html HTTP/1.0\r\n\r\n" | nc -w 2 10.0.2.2 8790' | grep -q '200 OK' && break; sleep 2; done; echo "net wait $i"; sleep 5
 adb logcat -c; adb shell am start -W -n $P/app.ourledger.notif.WebActivity; sleep 25; shot 1_setup
 adb shell cmd notification allow_listener $P/app.ourledger.notif.NotifService; adb shell dumpsys deviceidle whitelist +$P; sleep 2
-adb shell input keyevent HOME; sleep 1; adb shell am start -n $P/app.ourledger.notif.WebActivity; sleep 3; shot 2_step3
+adb shell input keyevent HOME; sleep 1; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 3; shot 2_step3
 tap "연결 시험 보내기"; sleep 3; shot 3_done; tap "완료"; shot 4_empty
 adb shell "cmd notification post -t 카드 a1 '[Web발신] 삼성1234승인 테*트 12,300원 일시불 12/28 18:11 예시상점 누적100,000원'"; sleep 4
 adb shell "cmd notification post -t 카드 a2 '[Web발신] 삼성1234취소 테*트 5,000원 일시불 12/28 18:20 예시카페'"; sleep 3

@@ -28,6 +28,7 @@ final class Ui {
 
     TextView text(String s, float size, int color, boolean bold) {
         TextView t = new TextView(c); t.setText(s); t.setTextSize(size); t.setTextColor(color); t.setIncludeFontPadding(false); t.setLineSpacing(0, 1.25f);
+        t.setTextLocale(java.util.Locale.KOREA);
         if (android.os.Build.VERSION.SDK_INT >= 33) t.setLineBreakWordStyle(android.graphics.text.LineBreakConfig.LINE_BREAK_WORD_STYLE_PHRASE);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD); return t;
     }
