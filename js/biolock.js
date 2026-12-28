@@ -10,7 +10,7 @@ export const bioEnabled = () => { try { return !!JSON.parse(ls.get(KEY) || 'null
 export const bioAsked = () => ls.get(ASKED) === '1';
 export const markAsked = () => ls.set(ASKED, '1');
 export async function bioEnable(email) {
-  const cred = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: '우리의 장부' }, user: { id: rand(16), name: email || '우리의 장부', displayName: email || '우리의 장부' },
+  const cred = await navigator.credentials.create({ publicKey: { challenge: rand(32), rp: { name: '가계부' }, user: { id: rand(16), name: email || '가계부', displayName: email || '가계부' },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
   ls.set(KEY, JSON.stringify({ id: b64(cred.rawId), email, at: new Date().toISOString() })); markAsked(); return true;
 }

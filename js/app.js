@@ -2,14 +2,14 @@ import * as C from './calc.js?v=36';
 import { supabaseStore, demoStore } from './store.js?v=33';
 import { gridFromBuffer, parseGrid, pickCard, cardKey, parseTossGrid } from './parse.js?v=30';
 import { decryptOffice, isEncryptedOffice } from './decrypt.js?v=30';
-import { bioAvailable, bioEnabled, bioEnable, bioDisable, bioUnlock, bioAsked, markAsked } from './biolock.js?v=30';
+import { bioAvailable, bioEnabled, bioEnable, bioDisable, bioUnlock, bioAsked, markAsked } from './biolock.js?v=31';
 import { esc, won, signed, pct, toNum, fmtDigits, monthLabel, personClass, who, parseDate, dateInput, toast, openModal, closeModal, moneyInput, options, bar, listEditor, readList, addRow } from './ui.js?v=30';
 
 const app = document.querySelector('#app');
 const S = { store: null, session: null, member: null, data: null, ctx: null, month: C.todayStr().slice(0, 7), route: 'home', sub: '', cardFilter: { card: '', kind: '' }, bankFilter: '모임통장', bankGrp: '', sel: new Set(), bulkCat: '', bankSort: 'desc', billOpen: '', cfOpen: (() => { try { return localStorage.getItem('ol_cfopen') === '1'; } catch { return false; } })(), flash: '', stage: {}, busy: false, authMode: 'in' };
 const LISTS = {};
-const NAV = [['home', '홈', '⌂'], ['cards', '카드', '▤'], ['bank', '통장', '⇄'], ['fixed', '고정지출', '▣'], ['more', '더보기', '⋯']];
-const MORE = [['guide', '사용 안내', '처음 쓰는 사람을 위한 쉬운 설명'], ['budget', '예산', '변동지출 기본 예산과 월별 조정'], ['inst', '할부', '할부 청구 일정'], ['loans', '대출', '잔액과 상환 계획'], ['goals', '목표', '5천만 목표·시나리오·가족행사'], ['tax', '연말정산', '카드공제 예상'], ['trend', '월별 추이', '월별 실적 한눈에'], ['closes', '월 마감 기록', '마감한 달의 숫자 보관'], ['master', '기초 데이터', '통장·카드·수입·고정지출·자동분류'], ['data', '데이터 관리', '가져오기·내보내기·엑셀 대조'], ['audit', '변경 이력', '누가 무엇을 바꿨는지'], ['account', '계정', '초대 코드·로그아웃']];
+const NAV = [['home', '홈', '⌂'], ['cards', '카드', '▤'], ['bank', '통장', '⇄'], ['fixed', '고정지출', '▣'], ['loans', '대출', '₩'], ['more', '더보기', '⋯']];
+const MORE = [['guide', '사용 안내', '처음 쓰는 사람을 위한 쉬운 설명'], ['budget', '예산', '변동지출 기본 예산과 월별 조정'], ['inst', '할부', '할부 청구 일정'], ['goals', '목표', '5천만 목표·시나리오·가족행사'], ['tax', '연말정산', '카드공제 예상'], ['trend', '월별 추이', '월별 실적 한눈에'], ['closes', '월 마감 기록', '마감한 달의 숫자 보관'], ['master', '기초 데이터', '통장·카드·수입·고정지출·자동분류'], ['data', '데이터 관리', '가져오기·내보내기·엑셀 대조'], ['audit', '변경 이력', '누가 무엇을 바꿨는지'], ['account', '계정', '초대 코드·로그아웃']];
 
 const master = () => S.data.docs.master || {};
 const doc = k => S.data.docs[k];
@@ -79,7 +79,7 @@ async function boot() {
   parseHash(); await enter();
   if ('serviceWorker' in navigator && !q.has('demo')) navigator.serviceWorker.register('./sw.js').catch(() => { });
 }
-function parseHash() { let [r, sub] = location.hash.replace(/^#\/?/, '').split('/'); if (r === 'bills') { r = 'cards'; sub = 'bills'; } S.route = NAV.some(n => n[0] === r) ? r : 'home'; S.sub = sub || ''; }
+function parseHash() { let [r, sub] = location.hash.replace(/^#\/?/, '').split('/'); if (r === 'bills') { r = 'cards'; sub = 'bills'; } if (r === 'more' && sub === 'loans') { r = 'loans'; sub = ''; } S.route = NAV.some(n => n[0] === r) ? r : 'home'; S.sub = sub || ''; }
 async function enter() {
   app.innerHTML = '<div class="boot">불러오는 중…</div>';
   try {
@@ -178,7 +178,7 @@ setInterval(() => { if (!document.hidden) markSeen(); }, 20000);
 window.addEventListener('pagehide', markSeen);
 document.addEventListener('visibilitychange', () => { if (document.hidden) markSeen(); else if (S.unlocked && bioEnabled() && Date.now() - lastSeen() > LOCK_AFTER) { S.unlocked = false; enter(); } else markSeen(); });
 async function lockScreen(auto = true) {
-  app.innerHTML = `<div class="auth"><div class="card lock"><div class="lockicon" aria-hidden="true">🔒</div><h1>우리의 장부</h1><p class="muted">지문 또는 얼굴로 열어 주세요</p>
+  app.innerHTML = `<div class="auth"><div class="card lock"><div class="lockicon" aria-hidden="true">🔒</div><h1>가계부</h1><p class="muted">지문 또는 얼굴로 열어 주세요</p>
     <button class="btn wide" id="bioBtn">잠금 해제</button><p class="muted small" id="biomsg"></p><button class="link" id="pwBtn">비밀번호로 다시 로그인</button></div></div>`;
   const go = async () => { try { if (await bioUnlock()) { S.unlocked = true; markSeen(); await enter(); } } catch (e) { const m = document.querySelector('#biomsg'); if (m) m.textContent = '확인하지 못했습니다. 다시 눌러 주세요.'; } };
   document.querySelector('#bioBtn').onclick = go;
@@ -199,11 +199,11 @@ function render() {
   if (!S.session) return viewAuth();
   if (!S.member) return viewJoin();
   if (!S.data) return;
-  const body = ({ home: viewHome, cards: viewCardHub, bank: viewBank, fixed: viewFixed, more: viewMore })[S.route]();
+  const body = ({ home: viewHome, cards: viewCardHub, bank: viewBank, fixed: viewFixed, loans: viewLoans, more: viewMore })[S.route]();
   const title = S.route === 'more' && S.sub ? (MORE.find(m => m[0] === S.sub) || [])[1] : NAV.find(n => n[0] === S.route)[1];
-  const monthless = S.route === 'more' && !['budget', 'inst', 'loans', 'trend'].includes(S.sub);
+  const monthless = S.route === 'more' && !['budget', 'inst', 'trend'].includes(S.sub);
   app.innerHTML = `<div class="shell">
-  <aside class="side"><div class="brand"><b>우리의 장부</b><small>${esc(S.member.household.name)}</small></div>
+  <aside class="side"><div class="brand"><b>가계부</b><small>${esc(S.member.household.name)}</small></div>
     <nav>${(() => { const pn = pins(), inPin = S.route === 'more' && pn.includes(S.sub); return NAV.map(n => `<a href="#/${n[0]}" class="${S.route === n[0] && !(n[0] === 'more' && inPin) ? 'on' : ''}"><i>${n[2]}</i>${n[1]}</a>`).join('') + (pn.length ? `<div class="pinsep">내 메뉴</div>` + pn.map(k => { const m = MORE.find(x => x[0] === k); return `<a href="#/more/${k}" class="pin ${S.route === 'more' && S.sub === k ? 'on' : ''}" draggable="true" data-pin="${k}"><i>★</i><span>${m[1]}</span><button data-act="pinToggle" data-k="${k}" aria-label="${m[1]} 고정 해제" title="고정 해제">×</button></a>`; }).join('') : ''); })()}</nav>
     <div class="sidefoot">${esc(S.member.me?.display_name || '')} · <a href="#/more/account">계정</a></div></aside>
   <main><header class="top"><div class="ttl">${S.route === 'more' && S.sub ? '<a class="back" href="#/more">‹</a>' : ''}<h1>${esc(title)}</h1></div>
@@ -218,7 +218,7 @@ function render() {
 
 function viewAuth() {
   const up = S.authMode === 'up';
-  app.innerHTML = `<div class="auth"><div class="card"><h1>우리의 장부</h1><p class="muted">은경·영민 공동 가계부</p>
+  app.innerHTML = `<div class="auth"><div class="card"><h1>가계부</h1><p class="muted">은경·영민 공동 가계부</p>
   <form id="authform"><label>이메일<input name="email" type="email" required autocomplete="username"></label><label>비밀번호 (6자 이상)<input name="password" type="password" minlength="6" required autocomplete="${up ? 'new-password' : 'current-password'}"></label>
   <button class="btn wide">${up ? '가입하기' : '로그인'}</button></form>
   <button class="link" data-act="authMode">${up ? '이미 계정이 있어요 → 로그인' : '처음이에요 → 가입하기'}</button><p class="muted small" id="authmsg"></p></div></div>`;
@@ -614,7 +614,7 @@ function viewMore() {
   if (!S.sub) { const pn = pins(); const list = [...pn.map(k => MORE.find(m => m[0] === k)), ...MORE.filter(m => !pn.includes(m[0]))];
     return `<p class="muted small pinhelp"><span class="hide-s">자주 쓰는 메뉴는 <b>왼쪽 메뉴로 끌어다 놓거나</b> ☆를 누르면 왼쪽에 고정됩니다. 왼쪽에서 다시 끌면 순서도 바뀝니다.</span><span class="show-s">☆를 누르면 자주 쓰는 메뉴가 맨 위로 올라옵니다.</span> <small>(이 기기에만 저장)</small></p>
     <div class="menu">${list.map(m => { const on = pn.includes(m[0]); return `<a href="#/more/${m[0]}" class="card ${on ? 'pinned' : ''}" draggable="true" data-pin="${m[0]}"><b>${m[1]}</b><small>${m[2]}</small><button class="pinbtn ${on ? 'on' : ''}" data-act="pinToggle" data-k="${m[0]}" aria-pressed="${on}" aria-label="${m[1]} ${on ? '고정 해제' : '왼쪽 메뉴에 고정'}" title="${on ? '고정 해제' : '왼쪽 메뉴에 고정'}">${on ? '★' : '☆'}</button></a>`; }).join('')}</div>`; }
-  return ({ guide: viewGuide, budget: viewBudget, inst: viewInst, loans: viewLoans, goals: viewGoals, tax: viewTax, trend: viewTrend, closes: viewCloses, master: viewMaster, data: viewData, audit: viewAudit, account: viewAccount })[S.sub]?.() || '';
+  return ({ guide: viewGuide, budget: viewBudget, inst: viewInst, goals: viewGoals, tax: viewTax, trend: viewTrend, closes: viewCloses, master: viewMaster, data: viewData, audit: viewAudit, account: viewAccount })[S.sub]?.() || '';
 }
 // ---------- 사용 안내(더보기 > 사용 안내): 처음 쓰는 사람도 따라 할 수 있게 쉬운 말로
 function viewGuide() {
@@ -628,11 +628,11 @@ function viewGuide() {
   <div class="ggrid">
   <div id="g1">${g(1, '시작하기', `${step(['크롬(아이폰은 사파리)에서 앱 주소를 열고 <b>로그인</b>해요.', '브라우저 메뉴(⋮ 또는 공유 버튼)에서 <b>"홈 화면에 추가"</b>를 누르면 아이콘으로 바로 열려요.', '"지문·얼굴로 잠금 해제"를 물으면 <b>사용</b>을 눌러요. 다음부터 비밀번호를 안 쳐도 돼요.'])}
     <p class="gtip"><b>PC에서도 똑같이 써요.</b> 같은 주소로 로그인하면 폰에서 고친 내용이 바로 보여요.</p>
-    <h3>메뉴 6개</h3>${rows([['홈', '이번 달 남는 돈, 예산, 확인할 일을 한눈에'], ['카드', '카드 쓴 내역을 올리고 "식비·낚시…"로 나누는 곳'], ['통장', '모임통장에 들어오고 나간 돈'], ['카드대금', '이번 달 카드값이 얼마 청구되는지'], ['고정지출', '월세·보험·구독처럼 매달 나가는 돈'], ['더보기', '예산, 할부, 대출, 설정, 이 안내']])}
+    <h3>메뉴 6개</h3>${rows([['홈', '이번 달 남은 돈, 어디에 썼는지, 확인할 일을 한눈에'], ['카드', '카드 쓴 내역을 올리고 "식비·낚시…"로 나누는 곳. 다음 달 카드값도 여기서 봐요'], ['통장', '모임통장에 들어오고 나간 돈'], ['고정지출', '월세·보험·구독처럼 매달 나가는 돈'], ['대출', '대출별 남은 돈, 이자, 갚을 계획'], ['더보기', '할부, 목표, 연말정산, 설정, 이 안내']])}
     <p class="muted small">화면 위 "‹ 2026년 11월 ›"을 누르면 다른 달도 볼 수 있어요.</p>`)}</div>
   <div id="g2">${g(2, '홈 화면 읽는 법', `<p>숫자가 많아 보여도 볼 건 딱 두 개예요.</p>
-    ${rows([['큰 숫자', '<b>지금 남는 돈.</b> 이번 달 번 돈에서 지금까지 쓴 돈을 뺀 금액이에요.'], ['예산 다 쓰면', '남은 식비·용돈 예산까지 다 썼을 때 남는 돈이에요. <b>▲ 표시가 붙으면 이번 달은 적자 예정</b>이에요.'], ['남은 예산', '이번 달에 아직 더 써도 되는 돈이에요.'], ['용돈 (개인 몫)', '각자 용돈이 얼마 남았는지. 누르면 어디에 썼는지 목록이 나와요.'], ['이달 진행', '위 막대는 날짜, 아래 막대는 같이 쓰는 예산이에요. 아래가 더 길면 돈을 날짜보다 빨리 쓰는 중이에요.'], ['확인할 것', '할 일 목록이에요. 누르면 고칠 화면으로 데려다주고, 처리하면 사라져요.']])}
-    <p class="gtip"><b>밑줄 있는 칸(수입 ›, 쓴 돈 ›, 남은 예산 ›)은 눌러 보세요.</b> 무엇으로 이루어진 숫자인지 자세히 나와요.</p>
+    ${rows([['큰 숫자', '<b>지금까지 남은 돈.</b> 이번 달 들어온 돈에서 쓴 돈을 뺀 금액이에요.'], ['고정지출까지 빼면', '아직 안 나간 카드 고정지출(구독·통신비 등)까지 빼고 남는 돈이에요.'], ['어디에 썼나', '이번 달 쓴 돈을 종류별로 나눈 그림이에요.'], ['모임통장 월말 예상 잔액', '나갈 돈까지 계산한 월말 통장 잔액이에요.'], ['확인할 것', '할 일 목록이에요. 누르면 고칠 화면으로 데려다주고, 처리하면 사라져요.']])}
+    <p class="gtip"><b>"들어온 돈"과 "쓴 돈"은 눌러 보세요.</b> 무엇으로 이루어진 숫자인지 자세히 나와요.</p>
     <p class="muted small">카드는 "긁은 날" 바로 쓴 돈으로 잡혀요. 카드값은 다음 달에 빠져나가지만 장부에서는 쓴 달에 이미 계산했기 때문에, 카드값이 나갈 때 또 빠지지 않아요.</p>`)}</div>
   <div id="g3">${g(3, '카드 내역 올리고 나누기', `<p>일주일에 한 번 정도, 3분이면 돼요.</p>
     ${step(['카드사 앱·홈페이지에서 <b>이용내역(승인내역)을 엑셀 파일</b>로 받아요.', '<b>카드</b> 메뉴에서 <b>"카드사 파일 올리기"</b>를 누르고 파일을 골라요. 여러 개를 한 번에 골라도 돼요.', '위쪽에서 <b>"미분류"</b>를 눌러요. 아직 안 나눈 내역만 모여요.', '내역마다 <b>무슨 돈인지 버튼</b>을 눌러요.', '맨 아래 <b>"✔ ○건 반영"</b>을 눌러야 저장돼요. <b>안 누르면 저장이 안 돼요!</b>'])}
@@ -643,7 +643,7 @@ function viewGuide() {
     ${step(['돈을 받으면 <b>모임통장(월급 통장)</b>에 넣어요.', '홈 "정산 미수"에서 받은 건을 체크하고 <b>"묶어서 받음"</b>을 눌러요.'])}
     <h3>알아두면 좋은 것</h3>${rows([['포켓몬고', '포켓몬고 결제는 정산이 아니라 "포켓몬고" 카테고리로 따로 모여요.'], ['취소한 결제', '카드 파일을 다시 올리면 알아서 0원이 돼요.'], ['할부', '매달 내는 금액만 그 달 쓴 돈으로 잡혀요.'], ['큰 지출 나눠 잡기', '일시불로 냈지만 몇 달에 나눠 잡고 싶으면 내역을 눌러 "예산 나눠 반영 개월"에 숫자를 넣어요.']])}`)}</div>
   <div id="g5">${g(5, '둘이 같이 쓸 때', `<p>둘이 동시에 열어도 돼요. 앱이 알려줘요.</p>
-    <p><span class="gpill"><i></i>○○님이 지금 카드 화면을 수정 중</span><br>상대가 어느 화면을 보고 있는지, 고치는 중인지 화면 위(폰은 아래)에 떠요. <b>같은 화면을 고치는 중이면 잠깐 기다려 주세요.</b></p>
+    <p><span class="gpill"><i></i>○○님이 지금 카드 화면을 수정 중</span><br>상대가 어느 화면을 보고 있는지, 고치는 중인지 화면 제목 아래에 떠요. <b>같은 화면을 고치는 중이면 잠깐 기다려 주세요.</b></p>
     <p><span class="gpill dark">○○님이 방금 내용을 바꿨어요 <em>새로 불러오기</em></span><br>상대가 저장하면 내 화면도 자동으로 새 내용으로 바뀌어요. 내가 뭔가 고치는 중이면 이 버튼이 뜨니, 하던 걸 끝내고 눌러요.</p>
     <p class="gtip warn"><b>이것만은 물어보고 바꿔요.</b> 더보기에 있는 예산·규칙·고정지출 같은 <b>설정</b>은 둘 다에게 바로 적용돼요. 바꾸기 전에 서로 한마디만!</p>`)}</div>
   <div id="g6">${g(6, '자주 헷갈리는 것', rows([['숫자가 이상해요', '화면을 새로고침하거나 앱을 껐다 켜요.'], ['잘못 나눴어요', '카드 메뉴에서 그 내역을 눌러 다시 고르면 돼요.'], ['반영을 눌렀는데 그대로예요', '각 줄에서 버튼을 고른 뒤 맨 아래 "✔ ○건 반영"까지 눌렀는지 봐요.'], ['누가 바꿨지?', '더보기 › 변경 이력에 다 남아요.'], ['로그인이 풀렸어요', '이메일·비밀번호로 다시 로그인하면 돼요. 내용은 그대로 있어요.']]))}</div>
