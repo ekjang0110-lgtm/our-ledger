@@ -63,17 +63,18 @@ public class WebActivity extends Activity {
         if (b == null || web.restoreState(b) == null) web.loadUrl(getString(R.string.start_url));
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); js("window.__appResume&&window.__appResume()"); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); if (offline != null) { reopen(); return; } js("window.__appResume&&window.__appResume()"); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { frame.removeAllViews(); web.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() { if (offline == null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
     private void js(String code) { web.evaluateJavascript(code, null); }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+    private void reopen() { if (offline == null) return; frame.removeView(offline); offline = null; web.loadUrl(getString(R.string.start_url)); }
     private void showOffline() {
         if (offline != null) return; Ui u = new Ui(this); offline = u.col(); offline.setGravity(Gravity.CENTER); offline.setBackgroundColor(Ui.BG); offline.setPadding(u.dp(32), 0, u.dp(32), 0);
         TextView t = u.add(offline, u.heading("가계부를 열지 못했어요", 20), 0), m = u.add(offline, u.text("인터넷 연결을 확인해 주세요.", 15, Ui.MUT, false), 8); t.setGravity(Gravity.CENTER); m.setGravity(Gravity.CENTER);
-        u.add(offline, u.solid("다시 열기", Ui.BRAND, () -> { frame.removeView(offline); offline = null; web.loadUrl(getString(R.string.start_url)); }), 20);
+        u.add(offline, u.solid("다시 열기", Ui.BRAND, this::reopen), 20);
         frame.addView(offline, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
