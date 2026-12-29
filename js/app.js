@@ -11,7 +11,7 @@ const APK = 'https://github.com/ekjang0110-lgtm/our-ledger/releases/download/app
 const S = { store: null, session: null, member: null, data: null, ctx: null, month: C.todayStr().slice(0, 7), route: 'home', sub: '', cardFilter: { card: '', kind: '' }, bankFilter: '모임통장', bankGrp: '', sel: new Set(), bulkCat: '', bankSort: 'desc', billOpen: '', cfOpen: (() => { try { return localStorage.getItem('ol_cfopen') === '1'; } catch { return false; } })(), flash: '', stage: {}, busy: false, authMode: 'in' };
 const LISTS = {};
 const NAV = [['home', '홈', '⌂'], ['cards', '카드', '▤'], ['bank', '통장', '⇄'], ['fixed', '고정지출', '▣'], ['loans', '대출', '₩'], ['more', '더보기', '⋯']];
-const MORE = [['guide', '사용 안내', '처음 쓰는 사람을 위한 쉬운 설명'], ['budget', '예산', '변동지출 기본 예산과 월별 조정'], ['inst', '할부', '할부 청구 일정'], ['goals', '목표', '5천만 목표·시나리오·가족행사'], ['tax', '연말정산', '카드공제 예상'], ['trend', '월별 추이', '월별 실적 한눈에'], ['closes', '월 마감 기록', '마감한 달의 숫자 보관'], ['master', '기초 데이터', '통장·카드·수입·고정지출·자동분류'], ['data', '데이터 관리', '가져오기·내보내기·엑셀 대조'], ['audit', '변경 이력', '누가 무엇을 바꿨는지'], ['alerts', '카드 알림', '결제 알림 자동 입력'], ['account', '계정', '초대 코드·로그아웃']];
+const MORE = [['guide', '사용 안내', '처음 쓰는 사람을 위한 쉬운 설명'], ['budget', '예산', '변동지출 기본 예산과 월별 조정'], ['inst', '할부', '할부 청구 일정'], ['goals', '목표', '5천만 목표·시나리오·가족행사'], ['tax', '연말정산', '카드공제 예상'], ['calendar', '달력', '날짜별로 들어온 돈·쓴 돈'], ['trend', '월별 추이', '월별 실적 한눈에'], ['closes', '월 마감 기록', '마감한 달의 숫자 보관'], ['master', '기초 데이터', '통장·카드·수입·고정지출·자동분류'], ['data', '데이터 관리', '가져오기·내보내기·엑셀 대조'], ['audit', '변경 이력', '누가 무엇을 바꿨는지'], ['alerts', '카드 알림', '결제 알림 자동 입력'], ['account', '계정', '초대 코드·로그아웃']];
 
 const master = () => S.data.docs.master || {};
 const doc = k => S.data.docs[k];
@@ -215,7 +215,7 @@ function render() {
   if (!S.data) return;
   const body = ({ home: viewHome, cards: viewCardHub, bank: viewBank, fixed: viewFixed, loans: viewLoans, more: viewMore })[S.route]();
   const title = S.route === 'more' && S.sub ? (MORE.find(m => m[0] === S.sub) || [])[1] : NAV.find(n => n[0] === S.route)[1];
-  const monthless = S.route === 'more' && !['budget', 'inst', 'trend'].includes(S.sub);
+  const monthless = S.route === 'more' && !['budget', 'inst', 'trend', 'calendar'].includes(S.sub);
   app.innerHTML = `<div class="shell">
   <aside class="side"><div class="brand"><b>가계부</b><small>${esc(S.member.household.name)}</small></div>
     <nav>${(() => { const pn = pins(), inPin = S.route === 'more' && pn.includes(S.sub); return NAV.map(n => `<a href="#/${n[0]}" class="${S.route === n[0] && !(n[0] === 'more' && inPin) ? 'on' : ''}"><i>${n[2]}</i>${n[1]}</a>`).join('') + (pn.length ? `<div class="pinsep">내 메뉴</div>` + pn.map(k => { const m = MORE.find(x => x[0] === k); return `<a href="#/more/${k}" class="pin ${S.route === 'more' && S.sub === k ? 'on' : ''}" draggable="true" data-pin="${k}"><i>★</i><span>${m[1]}</span><button data-act="pinToggle" data-k="${k}" aria-label="${m[1]} 고정 해제" title="고정 해제">×</button></a>`; }).join('') : ''); })()}</nav>
@@ -282,7 +282,7 @@ function viewHome() {
   <section class="bk-hero hm-hero"><div class="bk-main"><span>${R.open ? `${mo}월, 지금까지 남은 돈` : `${mo}월에 남은 돈`}${closed ? ' <small>마감됨</small>' : ''}</span><b class="${R.leftNow < 0 ? 'neg' : ''}">${R.leftNow < 0 ? '▲ ' : ''}${won(R.leftNow)}<small>원</small></b>
       <div class="hm-eq"><div class="tap" data-act="breakdown" data-k="income" role="button" tabindex="0"><span>들어온 돈</span><b>${won(s.income)}</b></div><i>−</i><div class="tap" data-act="breakdown" data-k="spent" role="button" tabindex="0"><span>쓴 돈</span><b>${won(R.spent.total)}</b></div></div>
       ${R.open && R.remain.total ? `<div class="hm-after tap" data-act="breakdown" data-k="remain" role="button" tabindex="0"><span>${s.sharedBudget ? '남은 예산' : '결제 전 고정지출'} <b>${won(R.remain.total)}</b>${s.sharedBudget ? '까지 쓰면' : '까지 빼면'}</span><b class="${s.canSave < 0 ? 'neg' : ''}">${s.canSave < 0 ? '▲ ' : ''}${won(s.canSave)}</b></div>` : ''}</div>
-    <div class="hm-side"><div class="hm-sh"><span class="bk-ct">어디에 썼나</span><a href="#/more/trend">월별 추이 ›</a></div>${spendDonut(s, true, 7)}
+    <div class="hm-side"><div class="hm-sh"><span class="bk-ct">어디에 썼나</span><span class="hm-sl"><a href="#/more/calendar">달력 ›</a><a href="#/more/trend">월별 추이 ›</a></span></div>${spendDonut(s, true, 7)}
       ${isCur ? `<div class="hm-day"><span>오늘 ${mo}월 ${td}일 · ${s.daysLeft}일 남음</span><i><em style="width:${Math.round(td / C.daysIn(m) * 100)}%"></em></i></div>` : ''}</div></section>
   ${s.sharedBudget || s.persons.length ? `<div class="hm-bud">${allowStrip(s)}${progressBox(s, m)}</div>` : ''}
   ${todo.length ? `<section class="card hm-todo"><div class="sechead"><h2>확인할 것 ${todo.length}가지</h2><span class="muted small">누르면 해당 화면으로 이동해요</span></div><div class="todos">${todo.map(t => { const inner = `<b class="tn">!</b><div><strong>${esc(t[1])} <em>${esc(t[2])}</em></strong><small>${esc(t[3])}</small></div>${t[4] ? '<i>›</i>' : ''}`; return t[4] ? `<a class="todoitem" href="${t[4]}" data-act="todo" data-flash="${t[5]}" ${t[6] !== undefined ? `data-kind="${t[6]}"` : ''}>${inner}</a>` : `<div class="todoitem">${inner}</div>`; }).join('')}</div></section>` : `<section class="card hm-todo ok"><div class="sechead"><h2>확인할 것</h2></div><div class="empty">✔ 지금은 확인할 게 없어요.</div></section>`}
@@ -639,7 +639,7 @@ function viewMore() {
   if (!S.sub) { const pn = pins(); const list = [...pn.map(k => MORE.find(m => m[0] === k)), ...MORE.filter(m => !pn.includes(m[0]))];
     return `<p class="muted small pinhelp"><span class="hide-s">자주 쓰는 메뉴는 <b>왼쪽 메뉴로 끌어다 놓거나</b> ☆를 누르면 왼쪽에 고정됩니다. 왼쪽에서 다시 끌면 순서도 바뀝니다.</span><span class="show-s">☆를 누르면 자주 쓰는 메뉴가 맨 위로 올라옵니다.</span> <small>(이 기기에만 저장)</small></p>
     <div class="menu">${list.map(m => { const on = pn.includes(m[0]); return `<a href="#/more/${m[0]}" class="card ${on ? 'pinned' : ''}" draggable="true" data-pin="${m[0]}"><b>${m[1]}</b><small>${m[2]}</small><button class="pinbtn ${on ? 'on' : ''}" data-act="pinToggle" data-k="${m[0]}" aria-pressed="${on}" aria-label="${m[1]} ${on ? '고정 해제' : '왼쪽 메뉴에 고정'}" title="${on ? '고정 해제' : '왼쪽 메뉴에 고정'}">${on ? '★' : '☆'}</button></a>`; }).join('')}</div>`; }
-  return ({ guide: viewGuide, budget: viewBudget, inst: viewInst, goals: viewGoals, tax: viewTax, trend: viewTrend, closes: viewCloses, master: viewMaster, data: viewData, alerts: viewAlerts, audit: viewAudit, account: viewAccount })[S.sub]?.() || '';
+  return ({ guide: viewGuide, budget: viewBudget, inst: viewInst, goals: viewGoals, tax: viewTax, trend: viewTrend, calendar: viewCalendar, closes: viewCloses, master: viewMaster, data: viewData, alerts: viewAlerts, audit: viewAudit, account: viewAccount })[S.sub]?.() || '';
 }
 // ---------- 사용 안내(더보기 > 사용 안내): 처음 쓰는 사람도 따라 할 수 있게 쉬운 말로
 function viewGuide() {
@@ -797,6 +797,30 @@ function spendDonut(s, dark = false, max = 0) { let pl = spendParts(s).sort((a, 
   if (!pl.length) return '<div class="empty">아직 쓴 돈이 없어요.</div>';
   const donut = `<svg class="tr-donut${dark ? ' dk' : ''}" viewBox="0 0 42 42" role="img" aria-label="${s.month} 분류별 비중"><circle cx="21" cy="21" r="${R}" fill="none" stroke="${dark ? 'rgba(255,255,255,.14)' : '#e9ede9'}" stroke-width="6"/>${pl.map((x, k) => { const f = Math.max(0, x[1]) / tot * 100; const c = `<circle cx="21" cy="21" r="${R}" fill="none" stroke="${PAL[k % PAL.length]}" stroke-width="6" stroke-dasharray="${Math.max(0, f - .6).toFixed(2)} ${(100 - Math.max(0, f - .6)).toFixed(2)}" stroke-dashoffset="${(25 - acc).toFixed(2)}"/>`; acc += f; return c; }).join('')}<text x="21" y="19.4" text-anchor="middle" class="t1">쓴 돈</text><text x="21" y="24.6" text-anchor="middle" class="t2">${Math.round(s.result.spent.total / 1e4).toLocaleString('ko-KR')}만</text></svg>`;
   return `<div class="tr-dn${dark ? ' dk' : ''}">${donut}<ul class="tr-lg">${pl.map((x, k) => `<li><i class="dot" style="background:${PAL[k % PAL.length]}"></i><span title="${esc(x[2] || '')}">${esc(x[0])}</span><b>${won(x[1])}</b><small>${(x[1] / tot * 100).toFixed(1)}%</small></li>`).join('')}</ul></div>`; }
+// 달력: 홈의 "들어온 돈·쓴 돈"과 같은 항목을 날짜에 나눠 놓는다. 날짜가 없는 항목(지난 할부의 이번 달 몫 등)은 달력 아래에 따로 적어 합계를 맞춘다
+function calendarItems(m, s) {
+  const N = C.num, dim = C.daysIn(m), out = [], day = d => Math.min(Number(d), dim); const add = (d, inn, exp, name, x) => { if (inn || exp) out.push({ d, inn, exp, name, ...x }); };
+  S.ctx.rows.filter(r => r.useMonth === m).forEach(r => add(r.spreadPart ? 0 : day(r.used_date.slice(8)), 0, N(r.applied), r.label || r.merchant, { person: r.person, tag: r.fixed ? '고정' : r.category, sub: r.card + (r.K > 1 ? ` · ${r.K}개월 할부 첫 달` : ''), act: 'cardEdit', id: r.id }));
+  S.ctx.bank.filter(b => b.tx_date.slice(0, 7) === m).forEach(b => { const g = C.bankGroup(b.category === '확인 필요' ? '' : b.category), x = { tag: b.category, sub: b.account, act: 'bankEdit', id: b.id }, d = day(b.tx_date.slice(8));
+    if (g === '지출' && b.category !== '고정') add(d, 0, N(b.withdrawal) - N(b.deposit), b.memo, x); else if (b.category === '부수입') add(d, N(b.deposit) - N(b.withdrawal), 0, b.memo, x); });
+  s.fixedCash.forEach(f => add(N(f.day) ? day(f.day) : 0, 0, N(f.transfer), f.name, { person: f.person, tag: '고정', sub: '고정지출 이체', wait: !f.done }));
+  s.incomes.forEach(i => add(i.early ? 1 : day(N(i.day) || 1), N(i.amount), 0, i.name, { person: i.person, tag: '급여', sub: i.early ? '전달 말에 받은 이번 달 월급' : '' }));
+  add(0, 0, N(s.result.spent.inst), '지난 할부의 이번 달 몫', { tag: '할부', sub: '할부 화면에서 볼 수 있어요' }); return out;
+}
+function viewCalendar() {
+  const m = S.month, s = C.monthSummary(S.ctx, m), items = calendarItems(m, s), dim = C.daysIn(m), today = C.todayStr(); const sum = (a, k) => a.reduce((x, y) => x + y[k], 0); const by = d => items.filter(x => x.d === d);
+  const man = v => { const a = Math.abs(v); return a >= 1e6 ? `${Math.round(a / 1e4).toLocaleString('ko-KR')}만` : a >= 1e4 ? `${(Math.round(a / 1e3) / 10).toLocaleString('ko-KR')}만` : won(a); };
+  const amt = (v, k) => v ? `<span class="${k}"><em>${k === 'in' === v > 0 ? '+' : '−'}${won(Math.abs(v))}</em><i>${k === 'in' === v > 0 ? '+' : '−'}${man(v)}</i></span>` : '';
+  const sel = S.calDay && S.calDay.slice(0, 7) === m ? Number(S.calDay.slice(8)) : today.slice(0, 7) === m ? Number(today.slice(8)) : Math.max(1, ...items.map(x => x.d)); const lead = new Date(m + '-01T00:00:00').getDay(), WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const cells = Array.from({ length: dim }, (_, k) => { const d = k + 1, key = `${m}-${String(d).padStart(2, '0')}`, t = by(d), i = sum(t, 'inn'), e = sum(t, 'exp'), w = (lead + k) % 7; return `<button type="button" class="cal-d${d === sel ? ' on' : ''}${key === today ? ' today' : ''}${key > today ? ' fut' : ''}${w === 0 ? ' sun' : w === 6 ? ' sat' : ''}" data-act="calPick" data-d="${key}" aria-pressed="${d === sel}" aria-label="${d}일 들어온 돈 ${won(i)}원, 쓴 돈 ${won(e)}원"><b>${d}</b>${amt(i, 'in')}${amt(e, 'out')}</button>`; }).join('');
+  const row = x => `<div class="cf-row${x.act ? ' hm-rc' : ''}"${x.act ? ` data-act="${x.act}" data-id="${x.id}" role="button" tabindex="0"` : ''}><div class="bk-t"><b>${x.person ? who(x.person) : ''}${esc(x.name)}</b><span>${x.tag ? tag(x.tag, x.tag === '고정' ? 'fix' : x.inn ? 'ok' : 'cat') : tag('분류 안 됨', 'warn')}${x.wait ? tag('예정', 'wait') : ''}<small>${esc(x.sub || '')}</small></span></div><div class="bk-a"><b class="${x.inn ? 'pos' : ''}">${x.inn ? '+' + won(x.inn) : (x.exp < 0 ? '+' : '−') + won(Math.abs(x.exp))}</b></div></div>`;
+  const list = by(sel).sort((a, b) => b.inn - a.inn || b.exp - a.exp), rest = by(0); const I = s.income, E = s.result.spent.total;
+  return `<div class="cal"><section class="card flush"><div class="cal-sum"><div><span>들어온 돈</span><b class="pos">+${won(I)}</b></div><div><span>쓴 돈</span><b>−${won(E)}</b></div><div><span>남은 돈</span><b class="${I - E < 0 ? 'neg' : ''}">${I - E < 0 ? '▲ ' : ''}${won(I - E)}</b></div></div>
+    <div class="cal-g"><div class="cal-w">${WD.map((w, k) => `<span class="${k === 0 ? 'sun' : k === 6 ? 'sat' : ''}">${w}</span>`).join('')}</div><div class="cal-m">${'<i></i>'.repeat(lead)}${cells}</div></div></section>
+  <div class="col"><section class="card flush"><div class="listhead cal-lh"><b>${Number(m.slice(5))}월 ${sel}일 <small>${WD[(lead + sel - 1) % 7]}요일</small></b><span>${sum(list, 'inn') ? `<b class="pos">+${won(sum(list, 'inn'))}</b> ` : ''}${sum(list, 'exp') ? `<b>−${won(sum(list, 'exp'))}</b>` : ''}</span></div>${list.length ? list.map(row).join('') : '<div class="empty">이 날은 들어온 돈도 쓴 돈도 없어요.</div>'}</section>
+  ${rest.length ? `<section class="card flush"><div class="listhead cal-lh"><b>날짜 없는 비용</b><span><b>−${won(sum(rest, 'exp'))}</b></span></div>${rest.map(row).join('')}</section>` : ''}
+  <p class="muted small">카드는 결제한 날, 고정지출은 정해 둔 이체일에 넣어요. 카드대금·이체·정산입금·대출은 들어온 돈·쓴 돈이 아니라서 빠집니다.</p></div></div>`;
+}
 function viewTrend() {
   const months = C.monthsWithData(S.ctx); const cur = C.todayStr().slice(0, 7); if (!months.includes(cur)) months.push(cur);
   const rows = months.map(m => C.monthSummary(S.ctx, m)); const cats = rows[0].variable.map(v => v.cat); const allP = [...new Set(rows.flatMap(r => r.persons))];
@@ -897,6 +921,7 @@ async function migrate() {
 const ACT = {
   month(el) { S.month = C.addMonth(S.month, Number(el.dataset.d)); S.sel.clear(); render(); },
   trendPick(el) { S.month = el.dataset.m; render(); },
+  calPick(el) { S.calDay = el.dataset.d; keepScroll(); },
   gotoMonth(el) { S.month = el.dataset.m; if (location.hash === el.getAttribute('href')) { render(); window.scrollTo(0, 0); } },
   authMode() { S.authMode = S.authMode === 'up' ? 'in' : 'up'; render(); },
   async bioOn() { try { await bioEnable(S.session.user.email); S.unlocked = true; markSeen(); toast('다음부터 지문·얼굴로 열립니다.'); render(); } catch { toast('설정하지 못했습니다. 이 기기에서 지문·얼굴 인식이 켜져 있는지 확인해 주세요.', true); } },
