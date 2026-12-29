@@ -30,7 +30,7 @@ public class WidgetList extends RemoteViewsService {
                 String a = t == null ? "지금" : Fin.comma(t.now), b = t == null ? Widget.mon(f.next) + " 말 예상" : Fin.comma(t.end), name = t == null ? "" : top ? t.name : "  " + t.name;
                 v.setTextViewText(R.id.p_name, bold(name, top)); v.setTextViewText(R.id.p_now, bold(a, top)); v.setTextViewText(R.id.p_end, bold(b, top));
                 int ink = t == null ? R.color.w_result : top ? R.color.w_ink : R.color.w_soft; Widget.ink(c, v, R.id.p_name, ink); Widget.ink(c, v, R.id.p_now, t != null && t.now < 0 ? R.color.w_minus : ink); Widget.ink(c, v, R.id.p_end, t != null && t.end < 0 ? R.color.w_minus : ink);
-                int pad = Widget.dp(c, Math.max(4, Math.min(11, ((Widget.height(c, id) - 164) / (f.sheet.size() + 1f) - 19) / 2))); v.setViewPadding(R.id.p_row, Widget.dp(c, 20), pad, Widget.dp(c, 20), pad);
+                int pad = Widget.dp(c, Math.max(1.5f, Math.min(11, ((Widget.height(c, id) - 156) / (f.sheet.size() + 1f) - 19) / 2))); v.setViewPadding(R.id.p_row, Widget.dp(c, 20), pad, Widget.dp(c, 20), pad);
                 if (t != null) v.setContentDescription(R.id.p_row, t.name + ", 지금 " + a + "원, " + Widget.mon(f.next) + " 말 " + b + "원" + (t.key.isEmpty() ? "" : ", 내역 보기")); if (t != null && !t.key.isEmpty()) v.setOnClickFillInIntent(R.id.p_row, new Intent().putExtra("line", t.key)); return v;
             }
             if (line.isEmpty() && tab.equals("cf")) {

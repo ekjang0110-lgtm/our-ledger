@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/p_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="20dp" android:paddingEnd="20dp">
-    <TextView android:id="@+id/p_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/w_ink" android:textSize="14sp" android:maxLines="2" />
-    <TextView android:id="@+id/p_now" android:layout_width="88dp" android:layout_height="wrap_content" android:gravity="end" android:fontFeatureSettings="tnum" android:textColor="@color/w_ink" android:textSize="13sp" android:maxLines="1" />
-    <TextView android:id="@+id/p_end" android:layout_width="88dp" android:layout_height="wrap_content" android:gravity="end" android:fontFeatureSettings="tnum" android:textColor="@color/w_ink" android:textSize="13sp" android:maxLines="1" />
+    <TextView android:id="@+id/p_name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/w_ink" android:textSize="13sp" android:includeFontPadding="false" android:maxLines="2" />
+    <TextView android:id="@+id/p_now" android:layout_width="88dp" android:layout_height="wrap_content" android:gravity="end" android:fontFeatureSettings="tnum" android:textColor="@color/w_ink" android:textSize="13sp" android:includeFontPadding="false" android:maxLines="1" />
+    <TextView android:id="@+id/p_end" android:layout_width="88dp" android:layout_height="wrap_content" android:gravity="end" android:fontFeatureSettings="tnum" android:textColor="@color/w_ink" android:textSize="13sp" android:includeFontPadding="false" android:maxLines="1" />
 </LinearLayout>

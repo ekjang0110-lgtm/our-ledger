@@ -41,7 +41,7 @@ tap "카드 "; sleep 2; shot w3_card; tap "돌아가기"; sleep 1; tap "쓴 돈"
 tap "재무상태표"; sleep 3; shot w4a_sheet; tap "보증금 중"; sleep 2; shot w4b_detail; tap "돌아가기"; sleep 1; tap "신용"; sleep 2; shot w4c_loan; tap "돌아가기"; sleep 1
 tap "$(date +%-m -d "$(date +%Y-%m-01) +1 month")월 말 예상"; sleep 3; shot w4d_cash; tap "고정지출 묶음"; sleep 2; shot w4e_fixed; tap "돌아가기"; sleep 1
 echo '--- before new payment' >> "$LOG"; adb shell "cmd notification post -t 카드 a9 '[Web발신] 삼성1234승인 테*트 12,300원 일시불 12/29 11:00 새결제'"; sleep 7; shot w5_after
-adb shell cmd uimode night yes; sleep 5; shot w6_dark; tap "재무상태표"; sleep 2; shot w6b_dark_sheet; tap "손익계산서"; sleep 2; adb shell cmd uimode night no; sleep 2
+adb shell cmd uimode night yes; sleep 5; adb shell input swipe 900 1200 100 1200 150; sleep 2; shot w6_dark; tap "재무상태표"; sleep 2; shot w6b_dark_sheet; tap "손익계산서"; sleep 2; adb shell cmd uimode night no; sleep 2
 tap "새로고침"; sleep 3; shot w7_sync
 alerts; tap "작게 추가"; sleep 2; tap "Add to home"; sleep 2; adb shell input keyevent HOME; sleep 5; shot w8_small; adb shell input swipe 900 1200 100 1200 150; sleep 2; shot w9_small
 adb shell am force-stop $P; adb shell am start -n $P/app.ourledger.notif.WebActivity; sleep 10; shot 9_restart
