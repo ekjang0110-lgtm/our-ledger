@@ -78,6 +78,11 @@ public class Widget extends AppWidgetProvider {
     // ---------- 그리기
     static void draw(Context c) { AppWidgetManager m = AppWidgetManager.getInstance(c); if (m != null) for (int id : ids(c)) draw(c, m, id); }
     static String title(String line) { switch (line) { case "income": return "수입"; case "spent": return "쓴 돈"; case "fixed": return "고정 이체"; case "card": return "카드"; case "inst": return "할부"; default: return "통장"; } }
+    static String title(Fin f, String line) { return f.names.containsKey(line) ? f.names.get(line) : title(line); }
+    /** 고른 탭: pl 손익계산서, bs 재무상태표, cf 다음 달 말 예상. */
+    static String tab(Context c, int id) { return p(c).getString("tab" + id, "pl"); }
+    static String mon(String m) { return Integer.parseInt(m.substring(5)) + "월"; }
+    private static final int[] TABS = {R.id.w_t0, R.id.w_t1, R.id.w_t2}; private static final String[] TAB = {"pl", "bs", "cf"};
     static String open(Context c, int id) { return p(c).getString("open" + id, ""); }
     /** 세로로 든 폰에서의 높이(dp). */
     static int height(Context c, int id) { Bundle o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id); return o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0); }
@@ -92,12 +97,12 @@ public class Widget extends AppWidgetProvider {
         Bundle o = m.getAppWidgetOptions(id); int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0), ht = height(c, id);
         boolean small = w > 0 ? w < 230 || ht < 150 : Small.class.getName().equals(m.getAppWidgetInfo(id) == null ? "" : m.getAppWidgetInfo(id).provider.getClassName());
         RemoteViews v = new RemoteViews(c.getPackageName(), small ? R.layout.widget_small : R.layout.widget);
-        Fin f = fin(c); String err = p(c).getString("err", ""), line = small || f == null ? "" : open(c, id); boolean login = Store.key(c).isEmpty() || err.equals("auth");
+        Fin f = fin(c); String err = p(c).getString("err", ""), line = small || f == null ? "" : open(c, id), tab = tab(c, id); if (f != null && !f.sum.containsKey(line)) line = ""; boolean login = Store.key(c).isEmpty() || err.equals("auth");
         v.setOnClickPendingIntent(R.id.w_sync, act(c, id, "sync"));
         if (login || f == null) {
             v.setTextViewText(R.id.w_title, small ? "가계부" : "이번 달 손익"); v.setViewVisibility(R.id.w_foot, View.GONE); v.setViewVisibility(R.id.w_msg, View.VISIBLE);
             v.setTextViewText(R.id.w_msg, login ? "눌러서 가계부에 로그인해 주세요" : busy ? "읽는 중" : err.equals("net") ? "인터넷 연결을 확인해 주세요" : "새로고침을 눌러 주세요"); v.setOnClickPendingIntent(R.id.w_msg, app(c));
-            if (!small) { v.setViewVisibility(R.id.w_list, View.GONE); v.setTextViewText(R.id.w_note, ""); }
+            if (!small) { v.setViewVisibility(R.id.w_tabs, View.GONE); v.setViewVisibility(R.id.w_list, View.GONE); v.setTextViewText(R.id.w_note, ""); }
             m.updateAppWidget(id, v); return;
         }
         String mon = Integer.parseInt(f.month.substring(5)) + "월";
@@ -105,15 +110,21 @@ public class Widget extends AppWidgetProvider {
         String at = new SimpleDateFormat("MM-dd HH:mm", Locale.KOREA).format(new Date(p(c).getLong("at", 0)));
         if (small) {
             v.setTextViewText(R.id.w_title, busy ? "읽는 중" : mon + " 손익"); v.setTextViewText(R.id.w_left, Fin.man(f.left)); v.setViewVisibility(R.id.w_foot, View.VISIBLE);
-            v.setViewVisibility(R.id.w_two, ht > 0 && ht < 150 ? View.GONE : View.VISIBLE); v.setTextViewText(R.id.w_in, "수입  " + Fin.man(f.sum.get("income"))); v.setTextViewText(R.id.w_out, "쓴 돈  " + Fin.man(f.sum.get("spent")));
+            v.setViewVisibility(R.id.w_two, !f.more || ht > 0 && ht < 160 ? View.GONE : View.VISIBLE); v.setTextViewText(R.id.w_when, mon(f.next) + " 말 예상 잔액"); v.setTextViewText(R.id.w_end, Fin.man(f.end)); ink(c, v, R.id.w_end, f.end < 0 ? R.color.w_minus : R.color.w_result);
             m.updateAppWidget(id, v); return;
         }
-        boolean list = !line.isEmpty();
+        boolean list = !line.isEmpty(), bs = tab.equals("bs"), cf = tab.equals("cf"), wait = !f.more && (bs || cf);
+        v.setViewVisibility(R.id.w_tabs, list ? View.GONE : View.VISIBLE); v.setTextViewText(R.id.w_t2, mon(f.next) + " 말 예상");
+        for (int i = 0; i < 3; i++) { boolean on = TAB[i].equals(tab); v.setInt(TABS[i], "setBackgroundResource", on ? R.drawable.w_tab : 0); ink(c, v, TABS[i], on ? R.color.w_result : R.color.w_on_band_soft); v.setOnClickPendingIntent(TABS[i], act(c, id, "tab-" + TAB[i])); v.setContentDescription(TABS[i], (i == 0 ? "손익계산서" : i == 1 ? "재무상태표" : mon(f.next) + " 말 예상") + (on ? ", 보는 중" : "")); }
         v.setViewVisibility(R.id.w_back, list ? View.VISIBLE : View.GONE); v.setOnClickPendingIntent(R.id.w_back, act(c, id, "back")); v.setViewPadding(R.id.w_title, dp(c, list ? 0 : 20), 0, 0, 0);
-        v.setTextViewText(R.id.w_title, list ? title(line) : f.month + " 손익");
+        v.setTextViewText(R.id.w_title, list ? title(f, line) : bs ? "재무상태" : cf ? f.next + " 예상" : f.month + " 손익");
         v.setTextViewText(R.id.w_note, busy ? "읽는 중" : list ? Fin.comma(f.sum.get(line)) + "원" : err.equals("net") ? "연결 안 됨 · " + at : at + " 기준");
-        v.setViewVisibility(R.id.w_foot, list ? View.GONE : View.VISIBLE); v.setTextViewText(R.id.w_left, Fin.comma(f.left)); v.setViewVisibility(R.id.w_list, View.VISIBLE);
-        v.setRemoteAdapter(R.id.w_list, new Intent(c, WidgetList.class).setData(Uri.parse("ledger://list/" + id + "/" + line)).putExtra("id", id).putExtra("line", line));
+        v.setViewVisibility(R.id.w_foot, list || wait ? View.GONE : View.VISIBLE); v.setViewVisibility(R.id.w_list, wait && !list ? View.GONE : View.VISIBLE);
+        if (wait && !list) { v.setViewVisibility(R.id.w_msg, View.VISIBLE); v.setTextViewText(R.id.w_msg, "새로고침을 눌러 주세요"); v.setOnClickPendingIntent(R.id.w_msg, act(c, id, "sync")); }
+        v.setViewVisibility(R.id.w_one, bs ? View.GONE : View.VISIBLE); v.setViewVisibility(R.id.w_net, bs ? View.VISIBLE : View.GONE); long big = cf ? f.end : f.left;
+        v.setTextViewText(R.id.w_what, cf ? mon(f.next) + " 말 예상 잔액" : "Ⅲ. 남는 돈"); v.setTextViewText(R.id.w_left, Fin.comma(big)); ink(c, v, R.id.w_left, big < 0 ? R.color.w_minus : R.color.w_result);
+        v.setTextViewText(R.id.w_net0, f.assets ? Fin.comma(f.net) : "자산 입력 전"); v.setTextViewText(R.id.w_net1, f.assets ? Fin.comma(f.netEnd) : ""); ink(c, v, R.id.w_net0, f.net < 0 ? R.color.w_minus : R.color.w_result); ink(c, v, R.id.w_net1, f.netEnd < 0 ? R.color.w_minus : R.color.w_result);
+        v.setRemoteAdapter(R.id.w_list, new Intent(c, WidgetList.class).setData(Uri.parse("ledger://list/" + id + "/" + tab + "/" + Uri.encode(line))).putExtra("id", id).putExtra("line", line).putExtra("tab", tab));
         v.setPendingIntentTemplate(R.id.w_list, act(c, id, "line"));
         m.updateAppWidget(id, v); m.notifyAppWidgetViewDataChanged(id, R.id.w_list);
     }
@@ -124,11 +135,12 @@ public class Widget extends AppWidgetProvider {
     // ---------- 신호 받기
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { draw(c); PendingResult r = goAsync(); refresh(c, () -> { if (r != null) r.finish(); }); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { draw(c, m, id); }
-    @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = p(c).edit(); for (int id : ids) e.remove("open" + id); e.apply(); }
+    @Override public void onDeleted(Context c, int[] ids) { SharedPreferences.Editor e = p(c).edit(); for (int id : ids) e.remove("open" + id).remove("tab" + id); e.apply(); }
     @Override public void onReceive(Context c, Intent i) {
         if (!ACT.equals(i.getAction())) { super.onReceive(c, i); return; }
         String what = i.getStringExtra("do"); int id = i.getIntExtra("id", 0);
         if ("sync".equals(what)) { busy = true; draw(c); PendingResult r = goAsync(); EX.execute(() -> { try { fetch(c.getApplicationContext()); } finally { busy = false; draw(c.getApplicationContext()); r.finish(); } }); return; }
+        if (what != null && what.startsWith("tab-")) { p(c).edit().putString("tab" + id, what.substring(4)).remove("open" + id).apply(); draw(c, AppWidgetManager.getInstance(c), id); return; }
         String line = "line".equals(what) ? i.getStringExtra("line") : ""; if (line == null) return;
         p(c).edit().putString("open" + id, line).apply(); draw(c, AppWidgetManager.getInstance(c), id);
     }

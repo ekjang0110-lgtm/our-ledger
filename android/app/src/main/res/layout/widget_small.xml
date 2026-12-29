@@ -6,12 +6,12 @@
     </LinearLayout>
     <TextView android:id="@+id/w_msg" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:padding="10dp" android:textColor="@color/w_ink" android:textSize="13sp" android:visibility="gone" />
     <LinearLayout android:id="@+id/w_foot" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="bottom" android:orientation="vertical" android:paddingStart="16dp" android:paddingTop="6dp" android:paddingEnd="16dp" android:paddingBottom="12dp">
-        <LinearLayout android:id="@+id/w_two" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
-            <TextView android:id="@+id/w_in" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/w_soft" android:textSize="13sp" android:maxLines="1" />
-            <TextView android:id="@+id/w_out" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/w_soft" android:textSize="13sp" android:maxLines="1" />
-        </LinearLayout>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="남는 돈" android:textColor="@color/w_ink" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
-        <TextView android:id="@+id/w_left" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="4dp" android:textColor="@color/w_result" android:textSize="26sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
+        <TextView android:id="@+id/w_left" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="4dp" android:textColor="@color/w_result" android:textSize="24sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
+        <LinearLayout android:id="@+id/w_two" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="4dp">
+            <TextView android:id="@+id/w_when" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/w_ink" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
+            <TextView android:id="@+id/w_end" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="4dp" android:textColor="@color/w_result" android:textSize="24sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false" />
+        </LinearLayout>
         <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/w_result" android:importantForAccessibility="no" />
         <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="@color/w_result" android:importantForAccessibility="no" />
     </LinearLayout>
