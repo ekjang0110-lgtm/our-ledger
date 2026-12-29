@@ -1,6 +1,8 @@
 package app.ourledger.notif;
 
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -93,6 +95,12 @@ public class NotifActivity extends Activity {
         }
         readCards(root); history(root);
         if (bad && hasKey && !on) u.add(root, u.text("권한이 꺼진 동안의 결제는 들어오지 않아요. 카드사 파일을 가계부에 올리면 빠진 내역이 채워져요.", 13.5f, Ui.MUT, false), 14);
+        AppWidgetManager wm = getSystemService(AppWidgetManager.class);
+        if (hasKey && wm != null && wm.isRequestPinAppWidgetSupported()) {
+            LinearLayout b = u.add(root, u.box(Ui.WHITE, 16, 18, 16, 16), 16); u.add(b, u.heading("홈 화면 위젯", 16), 0); u.add(b, u.text("이번 달 수입·쓴 돈·남는 돈을 홈 화면에서 봐요. 잠금을 푼 폰을 보는 사람은 금액을 볼 수 있어요.", 13.5f, Ui.MUT, false), 5);
+            u.add(b, u.line("크게 추가 (내역 보기)", () -> wm.requestPinAppWidget(new ComponentName(this, Widget.class), null, null)), 12);
+            u.add(b, u.line("작게 추가 (남는 돈)", () -> wm.requestPinAppWidget(new ComponentName(this, Widget.Small.class), null, null)), 10);
+        }
         u.add(root, u.link("연결·권한 설정", () -> go(SETUP)), 8);
     }
     private LinearLayout heroHead(LinearLayout b, boolean ok, String t, String sub) {

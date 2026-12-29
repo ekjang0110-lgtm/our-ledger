@@ -22,10 +22,10 @@ final class Store {
     /** 로그인한 사람(owner)의 키를 저장한다. 사람이 바뀌면 앞사람의 대기·기록을 지워 남의 이름으로 들어가지 않게 한다. */
     static synchronized void setKey(Context c, String key, String owner) {
         SharedPreferences.Editor e = p(c).edit().putString("key", key.trim()).putString("owner", owner).putString("conn", "");
-        if (!owner.equals(owner(c))) e.remove("queue").remove("hist");
-        e.apply();
+        boolean other = !owner.equals(owner(c)); if (other) e.remove("queue").remove("hist");
+        e.apply(); if (other) Widget.clear(c); Widget.refresh(c, null);
     }
-    static void dropKey(Context c) { p(c).edit().remove("key").putString("conn", "").apply(); }
+    static void dropKey(Context c) { p(c).edit().remove("key").putString("conn", "").apply(); Widget.clear(c); }
 
     /** 마지막 전송 결과: ""(아직 없음), "ok", "auth"(키가 틀림), "fail"(인터넷 등). */
     static String conn(Context c) { return p(c).getString("conn", ""); }

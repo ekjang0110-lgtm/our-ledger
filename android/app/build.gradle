@@ -4,7 +4,7 @@ def ksFile = System.getenv('LEDGER_KS_FILE')
 android {
     namespace 'app.ourledger.notif'
     compileSdk 34
-    defaultConfig { applicationId 'app.ourledger'; minSdk 26; targetSdk 34; versionCode 4; versionName '3.1'
+    defaultConfig { applicationId 'app.ourledger'; minSdk 26; targetSdk 34; versionCode 5; versionName '3.2'
         // 주소는 평소 값이 기본. 시험 빌드에서만 -PstartUrl, -Pendpoint, -PtossApp으로 가짜 서버를 가리킨다.
         resValue 'string', 'start_url', project.findProperty('startUrl') ?: 'https://ekjang0110-lgtm.github.io/our-ledger/'
         resValue 'string', 'endpoint', project.findProperty('endpoint') ?: 'https://nmaibecunwprpuunizuu.supabase.co/rest/v1/rpc/notif_in'

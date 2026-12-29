@@ -81,6 +81,7 @@ final class Sender {
             if (stop != null) Store.setConn(c, stop.equals("auth") ? "auth" : "fail"); else if (sent > 0) Store.setConn(c, "ok");
             if (stop != null && !stop.equals("auth")) schedule(c);
         }
+        if (sent > 0) Widget.refresh(c, null); // 방금 들어간 결제를 위젯에 바로 보인다
     }
 
     static void schedule(Context c) {

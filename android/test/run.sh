@@ -33,5 +33,14 @@ adb shell "cmd notification post -t 카드 a4 '[Web발신] 삼성1234승인 테*
 adb shell svc wifi enable; adb shell svc data enable; sleep 12; tap "지금 다시 보내기"; sleep 3; shot 6d_sent
 adb shell cmd notification disallow_listener $P/app.ourledger.notif.NotifService; sleep 1; adb shell input keyevent BACK; sleep 4; shot 7_home_warn
 adb shell input tap 540 460; sleep 2; shot 8_problem; adb shell input keyevent BACK; sleep 2
+# 홈 화면 위젯: 추가 → 손익 → 카드 내역 → 뒤로 → 새 결제 알림 뒤 자동 갱신 → 어두운 화면 → 작은 위젯
+adb shell cmd notification allow_listener $P/app.ourledger.notif.NotifService; sleep 1
+alerts() { adb shell am start -n $P/app.ourledger.notif.WebActivity; sleep 8; tap "더보기"; tap "카드 알림"; sleep 2; shot w0_more; adb shell input swipe 500 1900 500 300 200; adb shell input swipe 500 1900 500 300 200; sleep 1; }
+alerts; shot w0_menu; tap "크게 추가"; sleep 2; shot w1_pin; tap "Add to home"; sleep 2; adb shell input keyevent HOME; sleep 6; shot w2_home
+tap "카드 "; sleep 2; shot w3_card; tap "손익으로 돌아가기"; sleep 1; tap "쓴 돈"; sleep 2; shot w4_spent; tap "손익으로 돌아가기"; sleep 1
+echo '--- before new payment' >> "$LOG"; adb shell "cmd notification post -t 카드 a9 '[Web발신] 삼성1234승인 테*트 12,300원 일시불 12/29 11:00 새결제'"; sleep 7; shot w5_after
+adb shell cmd uimode night yes; sleep 5; shot w6_dark; adb shell cmd uimode night no; sleep 2
+tap "새로고침"; sleep 3; shot w7_sync
+alerts; tap "작게 추가"; sleep 2; tap "Add to home"; sleep 2; adb shell input keyevent HOME; sleep 5; shot w8_small; adb shell input swipe 900 1200 100 1200 150; sleep 2; shot w9_small
 adb shell am force-stop $P; adb shell am start -n $P/app.ourledger.notif.WebActivity; sleep 10; shot 9_restart
 adb logcat -d | grep -iE "AndroidRuntime|FATAL|LedgerNotif|chromium.*(Uncaught|ERROR)" | tail -40 > $O/logcat.txt; rm -f $O/u.xml; cat $O/server.log $O/logcat.txt; kill $MOCK; exit 0

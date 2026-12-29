@@ -1,6 +1,10 @@
 package app.ourledger.notif;
 
 import android.app.Notification;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
@@ -64,5 +68,11 @@ public class NotifService extends NotificationListenerService {
         }
     }
 
-    @Override public void onListenerConnected() { Sender.flushAsync(this, null); }
+    /** 폰 잠금을 풀 때 위젯을 새로 읽는다(이 신호는 켜져 있는 서비스만 받을 수 있다). */
+    private BroadcastReceiver unlock;
+    @Override public void onListenerConnected() {
+        Sender.flushAsync(this, null);
+        if (unlock == null) { unlock = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { Widget.refreshIfOld(c); } }; registerReceiver(unlock, new IntentFilter(Intent.ACTION_USER_PRESENT)); }
+    }
+    @Override public void onDestroy() { if (unlock != null) { unregisterReceiver(unlock); unlock = null; } super.onDestroy(); }
 }

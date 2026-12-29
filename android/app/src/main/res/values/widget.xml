@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_ground">#F3F6FA</color><color name="w_band">#17325C</color><color name="w_on_band">#FFFFFF</color><color name="w_on_band_soft">#C9D7EC</color>
+    <color name="w_ink">#17202E</color><color name="w_soft">#4A5668</color><color name="w_result">#17325C</color><color name="w_minus">#B3261E</color>
+    <string name="w_large">이번 달 손익</string><string name="w_small">이번 달 남는 돈</string>
+    <string name="w_large_desc">수입·쓴 돈·남는 돈. 줄을 누르면 내역이 큰 금액순으로 보여요.</string><string name="w_small_desc">남는 돈만 작게 보여요.</string>
+</resources>

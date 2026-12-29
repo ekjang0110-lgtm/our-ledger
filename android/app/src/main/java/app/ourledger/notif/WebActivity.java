@@ -66,7 +66,7 @@ public class WebActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (web != null) web.saveState(b); }
     @Override protected void onResume() { super.onResume(); web.onResume(); if (offline != null) { reopen(); return; } js("window.__appResume&&window.__appResume()"); }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onPause() { web.onPause(); super.onPause(); Widget.refresh(this, null); }
     @Override protected void onDestroy() { if (web != null) { frame.removeAllViews(); web.destroy(); } super.onDestroy(); }
     @Override public void onBackPressed() { if (offline == null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
