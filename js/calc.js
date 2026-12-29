@@ -6,6 +6,9 @@ export const daysIn = m => { const [y, mo] = m.split('-').map(Number); return ne
 export const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const sum = (arr, f) => arr.reduce((s, x) => s + num(f(x)), 0);
 
+// 고정지출 '완료' 표시는 확인용 기록일 뿐 돈의 움직임이 아니다. 잔액·통장 목록·달력은 은행 내역과 토스 알림만 본다
+export const MARK_ACCOUNT = '완료 표시';
+export const isMark = b => b.source === 'check';
 export function buildCtx(data) {
   const master = data.master || {}; const cards = master.cards || [];
   const cardMap = Object.fromEntries(cards.map(c => [c.name, c]));
@@ -27,7 +30,7 @@ export function buildCtx(data) {
   });
   // 나눠 반영한 건의 2회차 이후: 카드대금·연말정산에는 안 잡히고(금액 0) 그 달 비용(반영액)에만 잡히는 줄
   rows.filter(r => r.spread).forEach(r => { for (let i = 1; i < r.spread; i++) rows.push({ ...r, useMonth: addMonth(r.useMonth, i), amount: 0, raw_amount: 0, billAmt: 0, prepaidEff: 0, prepaid: 0, adjustment: 0, settle: 0, settle_done: false, onnuri: 0, applied: r.spreadLater, unclassified: false, spreadPart: i + 1 }); });
-  return { ...data, master, cards, cardMap, rows, bank: data.bank_tx || [], bills: data.card_bills || [], installments: data.installments || [], loans: data.loans || [], memo: {} };
+  return { ...data, master, cards, cardMap, rows, bank: (data.bank_tx || []).filter(b => !isMark(b)), marks: (data.bank_tx || []).filter(isMark), bills: data.card_bills || [], installments: data.installments || [], loans: data.loans || [], memo: {} };
 }
 
 export const budgetFor = (master, m, cat) => { const b = master.budgets || {}; const o = (b.overrides || {})[m]; return (o && cat in o) ? num(o[cat]) : num((b.defaults || {})[cat]); };
@@ -109,7 +112,7 @@ export function monthSummary(ctx, m, today = todayStr()) {
   // 고정(현금)
   const fixedCash = (master.fixed_cash || []).filter(f => liveIn(f, m)).map(f => {
     const transfer = f.allowance ? (al[f.person] ? al[f.person].transfer : num(f.amount)) : num(f.amount);
-    const done = ctx.bank.some(b => b.tx_date.slice(0, 7) === m && b.fixed && b.memo === f.name);
+    const done = [...ctx.marks, ...ctx.bank].some(b => b.tx_date.slice(0, 7) === m && b.fixed && b.memo === f.name);
     const viaCard = !!(f.allowance && al[f.person] && al[f.person].viaCard);
     return { ...f, transfer, done: done || viaCard, viaCard };
   });

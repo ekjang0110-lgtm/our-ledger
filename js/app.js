@@ -1,4 +1,4 @@
-import * as C from './calc.js?v=38';
+import * as C from './calc.js?v=39';
 import { supabaseStore, demoStore } from './store.js?v=36';
 import { gridFromBuffer, parseGrid, pickCard, cardKey, parseTossGrid } from './parse.js?v=30';
 import { decryptOffice, isEncryptedOffice } from './decrypt.js?v=30';
@@ -258,8 +258,8 @@ const fl = (key, cond = true) => S.flash === key && cond ? ' flash' : '';
 // 다음 달 말까지의 현금 시나리오(열 때마다 오늘 기준으로 다시 계산)
 function cashCard(p) {
   const um = Number(p.until.slice(5, 7)), md = r => r.early ? '월말' : `${Number(r.m.slice(5))}/${r.day}`, neg = p.low < 0; const nm = r => r.early ? r.label.replace(/ \(.*$/, '') + ' 입금' : /남은 예산 카드 사용 예상분/.test(r.label) ? `${Number(C.addMonth(r.m, -1).slice(5))}월에 아직 결제 안 된 카드 고정지출` : r.kind === 'card' ? `${r.person} 카드값` : /고정지출 일괄/.test(r.label) ? '고정지출 묶음' : r.label;
-  const row = r => { const cut = n => r.kind === 'card' ? n.replace(/ \(.*$/, '').replace(/^(은경|영민)\s/, '') : n; const det = r.detail ? `<ul class="cp-det">${r.detail.slice().sort((a, b) => b.amount - a.amount).map(d => `<li><span>${esc(cut(d.name))}</span><b>${won(d.amount)}</b></li>`).join('')}</ul>` : ''; return `<div class="cf-row plan${p.at === r ? ' cp-low' : ''}"><span class="cf-d cp-d">${md(r)}</span><div class="bk-t"><b>${r.person && r.person !== '공동' ? who(r.person) : ''}${esc(nm(r))}</b>${p.at === r ? `<span>${tag('가장 적을 때', 'warn')}</span>` : ''}</div><div class="bk-a"><b class="${r.inn ? 'pos' : ''}">${r.inn ? '+' + won(r.inn) : '−' + won(r.out)}</b><small class="${r.bal < 0 ? 'neg' : ''}">${r.bal < 0 ? '▲ ' : ''}${won(r.bal)}</small></div>${det}</div>`; };
-  return `<section class="card flush" id="cashplan"><div class="cp-top${neg ? ' bad' : ''}"><span>${um}월 말까지 더 쓸 수 있는 돈</span><b>${neg ? '▲ ' : ''}${won(p.low)}<small>원</small></b><p>${neg ? '이대로면 이만큼 모자라요.' : p.at && p.at !== p.rows[p.rows.length - 1] ? `${um}월 말까지 중 가장 빠듯한 날(${md(p.at)}) 잔액이에요. 이보다 더 쓰면 그날 모자라요.` : `지금부터 ${um}월 말까지 카드값과 고정지출을 다 내고 남는 돈이에요.`} 오늘(${p.today}) 기준</p></div>
+  const row = r => { const cut = n => r.kind === 'card' ? n.replace(/ \(.*$/, '').replace(/^(은경|영민)\s/, '') : n; const det = r.detail ? `<ul class="cp-det">${r.detail.slice().sort((a, b) => b.amount - a.amount).map(d => `<li><span>${esc(cut(d.name))}</span><b>${won(d.amount)}</b></li>`).join('')}</ul>` : ''; return `<div class="cf-row plan${p.at === r ? ' cp-low' : ''}"><span class="cf-d cp-d">${md(r)}</span><div class="bk-t"><b>${r.person && r.person !== '공동' ? who(r.person) : ''}${esc(nm(r))}</b>${p.at === r ? `<span>${tag('가장 적을 때', 'warn')}</span>` : ''}</div><div class="bk-a"><b class="${r.inn ? 'pos' : ''}">${r.inn ? '+' + won(r.inn) : '−' + won(r.out)}</b><small class="${r.bal < 0 ? 'neg' : ''}">${r.bal < 0 ? '▲ ' : ''}${won(Math.abs(r.bal))}</small></div>${det}</div>`; };
+  return `<section class="card flush" id="cashplan"><div class="cp-top${neg ? ' bad' : ''}"><span>${um}월 말까지 더 쓸 수 있는 돈</span><b>${neg ? '▲ ' : ''}${won(Math.abs(p.low))}<small>원</small></b><p>${neg ? '이대로면 이만큼 모자라요.' : p.at && p.at !== p.rows[p.rows.length - 1] ? `${um}월 말까지 중 가장 빠듯한 날(${md(p.at)}) 잔액이에요. 이보다 더 쓰면 그날 모자라요.` : `지금부터 ${um}월 말까지 카드값과 고정지출을 다 내고 남는 돈이에요.`} 오늘(${p.today}) 기준</p></div>
     <div class="cf-now"><span>지금 모임통장 잔액${p.covered ? ` <small>${Number(p.covered.slice(5, 7))}월 ${Number(p.covered.slice(8))}일까지 반영</small>` : ''}</span><b class="${p.now < 0 ? 'neg' : ''}">${won(p.now)}</b></div>
     ${p.rows.map(row).join('')}
     <p class="muted small cp-note">카드값은 지금까지 쓴 만큼만 넣었어요. ${Number(p.today.slice(5, 7))}월 카드나 통장으로 더 쓰면 그만큼 줄어들고, ${um}월에 쓰는 카드는 그다음 달에 빠져서 여기에 안 들어가요.${p.waiting ? ` 아직 못 받은 정산 ${won(p.waiting)}원은 뺀 금액이에요.` : ''} <a href="#/bank">통장 보기 ›</a></p></section>`;
@@ -345,7 +345,7 @@ function viewFixed() {
   <div class="grid2"><div class="col"><section class="card flush"><div class="listhead fx-lh"><span><b>이체 (현금)</b> · ${cashReal.length}건</span><a class="link" href="#/more/master">항목 편집</a></div>
       ${cash.length ? cash.map(cashRow).join('') : '<div class="empty">고정 이체 항목이 없습니다.</div>'}
       <div class="fx-row sum"><span class="fx-ck none"></span><div class="bk-t"><b>합계</b></div><div class="bk-a"><b>${won(s.fixedCashTotal)}</b><small>${doneN}/${cashReal.length} 완료</small></div></div></section>
-      <p class="muted small">동그라미를 누르면 이체 완료로 표시되고 통장 거래(분류 "고정")가 함께 기록됩니다. 다시 누르면 그 기록을 지웁니다.</p></div>
+      <p class="muted small">동그라미는 확인용 완료 표시예요. 눌러도 통장 잔액은 바뀌지 않아요. 잔액은 은행 내역과 토스 알림으로만 바뀝니다. 다시 누르면 표시가 풀려요.</p></div>
   <div class="col"><section class="card flush"><div class="listhead fx-lh"><span><b>카드 고정</b> · ${s.fixedCard.length}건</span><a class="link" href="#/more/master">항목 편집</a></div>
       ${s.fixedCard.length ? [...wait, ...paid].map(cardRow).join('') : '<div class="empty">카드 고정 항목이 없습니다.</div>'}
       ${s.fixedCardOther.length ? `<div class="fx-row"><span class="fx-ck st warn" aria-hidden="true">!</span><div class="bk-t"><b>그 외 고정 표시 ${s.fixedCardOther.length}건</b><span><small>항목명이 목록에 없어요 · 카드 내역에서 항목 확인</small></span></div><div class="bk-a"><b>${won(s.fixedCardOther.reduce((a, r) => a + r.applied, 0))}</b></div></div>` : ''}
@@ -1003,11 +1003,11 @@ const ACT = {
   bankNew() { bankModal(null); },
   bankMatch() { bankMatchModal(); },
   bankEdit(el) { bankModal(S.data.bank_tx.find(b => b.id === Number(el.dataset.id))); },
-  fixedDone(el) { const s = C.monthSummary(S.ctx, S.month); const f = s.fixedCash[Number(el.dataset.i)]; const ms = master();
+  fixedDone(el) { const s = C.monthSummary(S.ctx, S.month); const f = s.fixedCash[Number(el.dataset.i)];
     run(async () => {
       if (f.done) { const rows = S.data.bank_tx.filter(b => b.tx_date.slice(0, 7) === S.month && b.fixed && b.memo === f.name && b.source === 'check'); if (!rows.length) return toast('통장 화면에서 직접 입력한 거래입니다. 통장 화면에서 고쳐 주세요.', true); for (const b of rows) { await S.store.deleteBank(b.id); S.data.bank_tx = S.data.bank_tx.filter(x => x.id !== b.id); } }
-      else { const tracked = (ms.accounts || []).find(a => a.name === f.account && a.tracked); const day = String(Math.min(f.day || 1, C.daysIn(S.month))).padStart(2, '0');
-        S.data.bank_tx.push(...await S.store.insertBank([{ tx_date: `${S.month}-${day}`, account: tracked ? f.account : '모임통장', memo: f.name, deposit: 0, withdrawal: f.transfer, category: '고정', fixed: true, note: tracked ? '' : `→ ${f.account}`, source: 'check' }])); }
+      else { const day = String(Math.min(f.day || 1, C.daysIn(S.month))).padStart(2, '0');
+        S.data.bank_tx.push(...await S.store.insertBank([{ tx_date: `${S.month}-${day}`, account: C.MARK_ACCOUNT, memo: f.name, deposit: 0, withdrawal: f.transfer, category: '고정', fixed: true, note: `→ ${f.account}`, source: 'check' }])); }
       rebuild(); render();
     }); },
   pinToggle(el) { const k = el.dataset.k, a = pins(); setPins(a.includes(k) ? a.filter(x => x !== k) : [...a, k]); },
