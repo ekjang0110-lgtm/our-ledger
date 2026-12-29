@@ -363,22 +363,27 @@ function billTable(s, editable = false) {
   <tr class="sum"><td>합계</td><td class="hide-s"></td><td class="r">${won(s.billTotal.lump)}</td><td class="r">${won(s.billTotal.installment)}</td><td class="r">${won(s.billTotal.expected)}</td><td class="r">${s.billTotal.actual === null ? '' : won(s.billTotal.actual)}</td>${editable ? `<td class="r hide-s">${s.billTotal.discount === null ? '' : signed(-s.billTotal.discount)}</td>` : ''}</tr></tbody></table>`;
 }
 // ---------- 카드 (사용 내역 + 카드대금 합친 화면)
+const paidThis = (s, m) => m < C.todayStr().slice(0, 7) || C.todayStr() > `${m}-${String(Math.max(1, ...s.bills.filter(b => b.final).map(b => b.payDay))).padStart(2, '0')}` ? '나간' : '나갈';
 function viewCardHub() {
   const m = S.month, mo = Number(m.slice(5)), s = C.monthSummary(S.ctx, m), tab = S.sub === 'bills' ? 'bills' : 'use'; const all = S.ctx.rows.filter(r => r.useMonth === m);
   const un = all.filter(r => r.unclassified).length, tmp = all.filter(r => /^임시/.test(r.status || '') && !r.spreadPart).length; const nx = C.monthSummary(S.ctx, C.addMonth(m, 1));
-  const due = s.billTotal.actual ?? s.billTotal.expected; const f = S.cardFilter;
-  const nmo = Number(C.addMonth(m, 1).slice(5)), pmo = Number(C.addMonth(m, -1).slice(5)); const nxDue = nx.billTotal.actual ?? nx.billTotal.expected;
+  const fin = x => x.bills.reduce((a, b) => a + b.final, 0), due = fin(s); const f = S.cardFilter; // 청구서를 넣은 카드는 청구액, 아직이면 예상액
+  const nmo = Number(C.addMonth(m, 1).slice(5)), pmo = Number(C.addMonth(m, -1).slice(5)); const nxDue = fin(nx);
   const cr = S.ctx.cards.map(c => { const mine = all.filter(r => r.card === c.name); const b = nx.bills.find(x => x.card === c.name) || {}; return { c, used: mine.reduce((a, r) => a + r.applied, 0), n: mine.filter(r => !r.spreadPart).length, pay: b.actual ?? b.expected ?? 0, est: b.actual == null, day: b.payDay || c.pay_day }; });
-  const tiles = `<section class="card flush cd-cards"><div class="cd-ch"><span>카드 ${cr.length}장</span><span><b>${mo}월 결제</b></span><span>(${nmo}월 청구)<small>할부 포함</small></span></div>${cr.map(x => `<a href="#/cards" class="cd-row${f.card === x.c.name ? ' on' : ''}" data-act="cardPick" data-v="${esc(x.c.name)}" aria-label="${esc(x.c.name)} 내역만 보기">
+  // 쓴 돈과 나갈 돈이 다른 까닭: 지난 할부 회차·정산받을 몫은 더 나가고, 미리 갚은 돈은 빠진다
+  const paidAll = nx.billTotal.actual !== null && nx.bills.every(b => b.actual !== null || !b.expected), out = paidThis(nx, C.addMonth(m, 1)); const dn = nx.bills.filter(b => b.final).map(b => b.payDay).sort((a, b) => a - b), days = dn.length ? (dn[0] === dn[dn.length - 1] ? `${nmo}/${dn[0]}` : `${nmo}/${dn[0]}~${dn[dn.length - 1]}`) : '';
+  const old = nx.bills.reduce((a, b) => a + b.contInst + b.legacy, 0), stl = all.reduce((a, r) => a + C.num(r.settle), 0), pre = nx.bills.reduce((a, b) => a + b.prepaid, 0), disc = nx.bills.reduce((a, b) => a + C.num(b.discount), 0), etc = nxDue - (s.cardTotal + old + stl - pre - disc);
+  const why = [[`${mo}월에 쓴 돈`, s.cardTotal, 1], ['지난 할부의 이번 회차', old], ['정산받는 몫 (카드사엔 전액 냄)', stl], ['미리 갚은 돈', -pre], ['카드사 할인', -disc], ['조정·기타', etc]].filter(x => x[2] || Math.round(x[1]));
+  const tiles = `<section class="card flush cd-cards"><div class="cd-ch"><span>카드 ${cr.length}장</span><span><b>${mo}월에 쓴 돈</b><small>승인 기준</small></span><span><b>${nmo}월에 ${out} 돈</b><small>할부 포함</small></span></div>${cr.map(x => `<a href="#/cards" class="cd-row${f.card === x.c.name ? ' on' : ''}" data-act="cardPick" data-v="${esc(x.c.name)}" aria-label="${esc(x.c.name)} 내역만 보기">
       <div class="cd-n">${who(x.c.person)}<b>${esc(x.c.name.replace(/^(은경|영민)\s/, ''))}</b><small>${x.n}건</small></div>
       <div class="cd-u"><b>${won(x.used)}</b></div>
       <div class="cd-p"><b>${won(x.pay)}</b><small>${nmo}/${x.day}${x.est ? ' · 예상' : ''}</small></div></a>`).join('')}
     <div class="cd-row sum"><div class="cd-n"><b>합계</b></div><div class="cd-u"><b>${won(s.cardTotal)}</b></div><div class="cd-p"><b>${won(nxDue)}</b></div></div></section>`;
-  return `<section class="bk-hero cd-hero"><div class="bk-main"><span>${mo}월 결제 <small>(${nmo}월 청구) · ${all.filter(r => !r.spreadPart).length}건</small></span><b>${won(s.cardTotal)}<small>원</small></b>
+  return `<section class="bk-hero cd-hero"><div class="bk-main"><span class="cd-t"><b>${mo}월에 쓴 카드</b><small>승인된 결제 ${all.filter(r => !r.spreadPart).length}건 · 우리 몫만</small></span><b>${won(s.cardTotal)}<small>원</small></b>
       <div class="cd-pills">${un ? `<a href="#/cards" class="cd-pill warn" data-act="cardKind" data-v="un">! 미분류 ${un}건 분류하기 ›</a>` : '<span class="cd-pill ok">✔ 모두 분류됨</span>'}${tmp ? `<span class="cd-pill">임시 ${tmp}건 · 명세서 올리면 교체</span>` : ''}</div></div>
-    <div class="bk-next cd-due"><span class="bk-ct">${nmo}월 청구 예정${nx.billTotal.actual === null ? '' : ' (청구서 입력됨)'}</span><b class="cd-dueb">${won(nxDue)}<small>원</small></b>
-      <ul><li><span></span><b>${mo}월 결제 일시불</b><em>${won(nx.billTotal.lump)}</em></li><li><span></span><b>할부 ${nmo}월 회차</b><em>${won(nx.billTotal.installment)}</em></li></ul>
-      <div class="bk-end"><span>${pmo}월 결제 <small>(${mo}월 청구)${s.billTotal.actual === null ? ' · 예상' : ''}</small></span><b>${won(due)}</b></div></div></section>
+    <div class="bk-next cd-due"><span class="cd-t"><b>${nmo}월에 ${out} 카드값</b><small>${paidAll ? '청구서로 확인한 금액' : out === '나간' ? '명세서를 안 넣은 카드는 예상 금액' : '예상 금액 · 명세서가 나오면 확정'}${days ? ` · ${days} 출금` : ''}</small></span><b class="cd-dueb">${won(nxDue)}<small>원</small></b>
+      ${Math.abs(etc) >= 1000 ? '' : `<details class="cd-why"><summary>쓴 돈과 왜 다른가요?</summary><ul>${why.map((x, k) => `<li><b>${x[0]}</b><em>${k ? (x[1] < 0 ? '−' : '+') : ''}${won(Math.abs(x[1]))}</em></li>`).join('')}<li class="sum"><b>${nmo}월에 ${out} 돈</b><em>${won(nxDue)}</em></li></ul></details>`}
+      <div class="bk-end"><span>${pmo}월에 쓰고 ${mo}월에 ${paidThis(s, m)} 카드값</span><b>${won(due)}</b></div></div></section>
   ${tiles}
   <div class="cd-seg" role="tablist"><a href="#/cards" role="tab" aria-selected="${tab === 'use'}" class="${tab === 'use' ? 'on' : ''}">결제 내역 <small>${all.filter(r => !r.spreadPart).length}</small></a><a href="#/bills" role="tab" aria-selected="${tab === 'bills'}" class="${tab === 'bills' ? 'on' : ''}">청구 · 카드대금${s.billTotal.actual === null && s.billTotal.expected > 0 ? ' <small class="w">청구서 미입력</small>' : ''}</a></div>
   ${tab === 'bills' ? viewBills() : viewCards()}`;
