@@ -3,7 +3,7 @@ import { supabaseStore, demoStore } from './store.js?v=36';
 import { gridFromBuffer, parseGrid, pickCard, cardKey, parseTossGrid } from './parse.js?v=30';
 import { decryptOffice, isEncryptedOffice } from './decrypt.js?v=30';
 import { bioAvailable, bioEnabled, bioEnable, bioDisable, bioUnlock, bioAsked, markAsked } from './biolock.js?v=32';
-import { esc, won, signed, pct, toNum, fmtDigits, monthLabel, personClass, who, parseDate, dateInput, toast, openModal, closeModal, moneyInput, options, bar, listEditor, readList, addRow } from './ui.js?v=30';
+import { esc, won, signed, pct, toNum, fmtDigits, monthLabel, personClass, who, parseDate, dateInput, toast, openModal, closeModal, moneyInput, options, bar, listEditor, readList, addRow } from './ui.js?v=31';
 
 const app = document.querySelector('#app');
 const APP = window.LedgerApp || null; // 안드로이드 가계부 앱 안에서 열렸을 때만 있다
@@ -431,7 +431,7 @@ function viewCards() {
 }
 function cardModal(r) {
   const ms = master(); const isNew = !r; r = r || { card: (ms.cards[0] || {}).name, used_date: C.todayStr().slice(0, 7) === S.month ? C.todayStr() : `${S.month}-01`, merchant: '', amount: 0, category: '', fixed: false, label: '', adjustment: 0, prepaid: 0, memo: '', source: 'manual', inst_months: 0, settle: 0, settle_done: false, onnuri: 0, onnuri_shared: false };
-  openModal(`<h2>${isNew ? '카드 내역 추가' : '카드 내역'}</h2>
+  openModal(`<div class="mhead"><h2>${isNew ? '카드 내역 추가' : '카드 내역'}</h2><button type="button" class="mx" data-act="modalClose" aria-label="닫기">✕</button></div>
   ${isNew ? '' : `<div class="rawinfo"><b>${who(r.person)}${esc(r.merchant)}</b><span>${esc(r.card)} · ${r.used_date} ${esc(r.used_time || '')} · 승인번호 ${esc(r.approval_no || '-')}</span><span>이용금액 ${won(r.raw_amount)}원${r.K > 1 ? ` · ${r.K}개월 할부${r.auto ? ` (첫 달 ${won(r.first)}, 이후 월 ${won(r.later)})` : ''}` : ''}${r.status ? ' · ' + esc(r.status) : ''}${r.pay_due ? ' · 결제예정 ' + r.pay_due : ''}</span></div>`}
   <form id="cardform" class="form" autocomplete="off">
   ${isNew ? `<label>카드<select name="card">${options((ms.cards || []).map(c => c.name), r.card)}</select></label><label>사용일${dateInput('used_date', r.used_date, S.month)}</label><label class="full">가맹점<input name="merchant" required maxlength="100" autocomplete="off"></label><label>금액${moneyInput('amount', '', 'required')}</label><label>할부 개월 (일시불 0)<input name="inst_months" inputmode="numeric" value="0" autocomplete="off"></label>` : ''}
@@ -440,13 +440,10 @@ function cardModal(r) {
   <label>내용 (고정 항목명·설명)<input name="label" list="fixednames" value="${esc(r.label)}" maxlength="60" autocomplete="off"><datalist id="fixednames">${(ms.fixed_card || []).map(f => `<option value="${esc(f.name)}">`).join('')}</datalist></label>
   <label class="full">메모<input name="memo" value="${esc(r.memo)}" maxlength="200" autocomplete="off"></label>
   <div class="full grp"><span class="lbl">정산 · 같이 쓰고 내 카드로 결제한 경우</span><div class="form in"><label>정산 받을 금액 (타인 몫)${moneyInput('settle', r.settle || '')}</label><label class="chk"><input type="checkbox" name="settle_done" ${r.settle_done ? 'checked' : ''}> 정산 받음</label></div></div>
-  <div class="full grp"><span class="lbl">금액 조정</span><div class="form in"><label>조정액 (+/−)${moneyInput('adjustment', r.adjustment || '')}</label><label>선결제 금액${moneyInput('prepaid', r.prepaid || '')}</label></div></div>
-  <div class="full grp"><span class="lbl">예산 나눠 반영 · 일시불로 결제했지만 비용은 몇 달에 나눠 잡기</span><div class="form in"><label>나눠 반영할 개월 (안 나누면 0)<input name="spread_months" inputmode="numeric" value="${r.spread_months || 0}" autocomplete="off"></label><div class="muted small">카드대금(청구)은 일시불 그대로이고, 반영액만 사용한 달부터 개월 수만큼 나눠 잡습니다. 할부 결제 건에는 쓰지 않습니다.</div></div></div>
-  <div class="full muted small">반영액 = 금액(할부는 월 납입액, 나눠 반영은 1회분) + 조정액 − 정산 받을 금액 − 개인 온누리. 선결제·온누리는 카드대금(승인기준)에서 빠집니다. "리셀"은 예산에 넣지 않습니다.</div>
   <div class="actions full">${!isNew && r.source === 'manual' ? '<button type="button" class="btn danger" id="carddel">삭제</button>' : ''}<button type="button" class="btn ghost" data-act="modalClose">닫기</button><button class="btn">저장</button></div></form>`, sheet => {
     let cat = r.category; sheet.querySelectorAll('#catchips .chip').forEach(b => b.onclick = () => { cat = b.dataset.cat; sheet.querySelectorAll('#catchips .chip').forEach(x => x.classList.toggle('on', x === b)); });
     sheet.querySelector('#cardform').onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const el = e.target.elements;
-      const patch = { category: cat, fixed: el.fixed.checked, label: f.label.trim(), adjustment: toNum(f.adjustment), prepaid: toNum(f.prepaid), memo: f.memo.trim(), settle: Math.max(0, toNum(f.settle)), settle_done: el.settle_done.checked && toNum(f.settle) > 0, spread_months: Math.max(0, Math.min(36, Math.round(toNum(f.spread_months)) || 0)) };
+      const patch = { category: cat, fixed: el.fixed.checked, label: f.label.trim(), memo: f.memo.trim(), settle: Math.max(0, toNum(f.settle)), settle_done: el.settle_done.checked && toNum(f.settle) > 0 };
       let date = null; if (isNew) { date = parseDate(f.used_date, S.month); if (!date) return toast('사용일을 확인해 주세요. 예: 1113 또는 2026-11-13', true); }
       run(async () => {
         if (isNew) { const amt = toNum(f.amount); const c = ms.cards.find(c => c.name === f.card) || {}; const [row] = await S.store.insertCards([{ ...patch, card: f.card, person: c.person || '', used_date: date, merchant: f.merchant.trim(), raw_amount: amt, amount: amt, inst_months: Number(f.inst_months) || 0, source: 'manual', approval_no: '', canceled: false, status: '', issuer_discount: 0, used_time: '' }]); S.data.card_tx.push(row); }

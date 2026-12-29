@@ -27,15 +27,23 @@ export function toast(msg, bad = false) {
   const el = document.createElement('div'); el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = msg; document.body.append(el);
   setTimeout(() => el.remove(), bad ? 6000 : 3200);
 }
+// 팝업이 열려 있는 동안 방문 기록에 한 칸을 더 넣어, 뒤로가기가 화면을 떠나지 않고 팝업만 닫게 한다
+let backEntry = false;
+const dropModal = () => { document.querySelector('.modal')?.remove(); document.body.classList.remove('noscroll'); };
+window.addEventListener('popstate', () => { if (backEntry && !(history.state && history.state.olModal)) { backEntry = false; dropModal(); } });
 export function openModal(html, onReady) {
-  closeModal();
+  dropModal(); if (!backEntry) { history.pushState({ olModal: true }, ''); backEntry = true; }
   const wrap = document.createElement('div'); wrap.className = 'modal'; wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
   wrap.addEventListener('mousedown', e => { if (e.target === wrap) closeModal(); });
   document.body.append(wrap); document.body.classList.add('noscroll');
   if (onReady) onReady(wrap.querySelector('.sheet'));
   return wrap;
 }
-export function closeModal() { document.querySelector('.modal')?.remove(); document.body.classList.remove('noscroll'); }
+// 버튼으로 닫으면 넣어 둔 한 칸을 되돌린다. 바로 다른 팝업이 열리거나 다른 화면으로 넘어간 경우는 건드리지 않는다
+export function closeModal() {
+  dropModal();
+  setTimeout(() => { if (!backEntry || document.querySelector('.modal')) return; backEntry = false; if (history.state && history.state.olModal) history.back(); }, 0);
+}
 
 // 금액 입력칸: 입력하는 동안 쉼표 자동
 document.addEventListener('input', e => {

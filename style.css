@@ -523,3 +523,7 @@ body.pindrag .side{outline:2px dashed rgba(255,255,255,.55);outline-offset:-6px}
 @media(min-width:861px) and (max-width:1400px){.lgrid{grid-template-columns:1fr}}
 .appwarn{display:grid;gap:2px;width:100%;max-width:1280px;margin:0 0 12px;text-align:left;border:0;border-radius:12px;padding:13px 16px;background:var(--warn);color:var(--warnink);font:inherit;cursor:pointer}.appwarn span{font-size:13px}
 #pwform [hidden]{display:none}.auth .chk{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500}.auth .chk input{width:auto}
+
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.mhead h2{margin:0}.mx{flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;border:0;border-radius:50%;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}.mx:hover{background:rgba(0,0,0,.06)}
+/* 팝업 안 체크 칸: 옆 입력칸과 높이·아래쪽 선을 맞춘다 */
+.sheet .form .chk{margin:0;padding:0 12px;height:36px;align-self:end}@media(max-width:860px){.sheet .form .chk{height:42.8px}}
