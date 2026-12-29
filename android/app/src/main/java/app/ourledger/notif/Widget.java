@@ -100,8 +100,8 @@ public class Widget extends AppWidgetProvider {
             if (!small) { v.setViewVisibility(R.id.w_list, View.GONE); v.setTextViewText(R.id.w_note, ""); }
             m.updateAppWidget(id, v); return;
         }
-        String mon = Integer.parseInt(f.month.substring(5)) + "월"; int left = c.getColor(f.left < 0 ? R.color.w_minus : R.color.w_result);
-        v.setViewVisibility(R.id.w_msg, View.GONE); v.setOnClickPendingIntent(R.id.w_foot, app(c)); v.setTextColor(R.id.w_left, left);
+        String mon = Integer.parseInt(f.month.substring(5)) + "월";
+        v.setViewVisibility(R.id.w_msg, View.GONE); v.setOnClickPendingIntent(R.id.w_foot, app(c)); ink(c, v, R.id.w_left, f.left < 0 ? R.color.w_minus : R.color.w_result);
         String at = new SimpleDateFormat("MM-dd HH:mm", Locale.KOREA).format(new Date(p(c).getLong("at", 0)));
         if (small) {
             v.setTextViewText(R.id.w_title, busy ? "읽는 중" : mon + " 손익"); v.setTextViewText(R.id.w_left, Fin.man(f.left)); v.setViewVisibility(R.id.w_foot, View.VISIBLE);
@@ -117,6 +117,8 @@ public class Widget extends AppWidgetProvider {
         v.setPendingIntentTemplate(R.id.w_list, act(c, id, "line"));
         m.updateAppWidget(id, v); m.notifyAppWidgetViewDataChanged(id, R.id.w_list);
     }
+    /** 색을 값이 아니라 이름으로 넘겨서, 밝은·어두운 화면이 바뀌면 홈 화면이 알아서 맞는 색을 고르게 한다(안드로이드 12부터). */
+    static void ink(Context c, RemoteViews v, int id, int color) { if (Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", color); else v.setTextColor(id, c.getColor(color)); }
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
     // ---------- 신호 받기
