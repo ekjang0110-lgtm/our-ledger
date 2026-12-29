@@ -39,7 +39,9 @@ export function cardBill(ctx, m, cardName) {
   const lump = sum(rs.filter(r => r.billMonth === m && r.K <= 1), r => r.billAmt);
   const prepaid = sum(rs.filter(r => r.billMonth === m), r => r.prepaidEff);
   const newInst = sum(rs.filter(r => r.auto && r.billMonth === m), r => r.first);
-  const contInst = sum(rs.filter(r => { if (!r.auto) return false; const d = monthDiff(r.billMonth, m); return d >= 1 && d <= r.K - 1; }), r => r.later);
+  // 조기상환한 할부(master.inst_paid_off: 카드·승인번호·사용일·마지막 청구월)는 그 뒤 청구에서만 빼고, 비용은 원래대로 매달 나눠 잡는다(contPaid)
+  const cont = rs.filter(r => { if (!r.auto) return false; const d = monthDiff(r.billMonth, m); return d >= 1 && d <= r.K - 1; }); const paidOff = r => (ctx.master.inst_paid_off || []).some(x => x.card === r.card && x.approval_no === r.approval_no && x.used_date === r.used_date && m > x.last_bill);
+  const contInst = sum(cont.filter(r => !paidOff(r)), r => r.later), contPaid = sum(cont.filter(paidOff), r => r.later);
   const legacy = sum(ctx.installments.filter(i => i.card === cardName), i => (i.charges || {})[m]);
   const issuerDiscount = sum(rs.filter(r => r.billMonth === m), r => r.issuer_discount);
   const expected = lump - prepaid + newInst + contInst + legacy;
@@ -47,7 +49,7 @@ export function cardBill(ctx, m, cardName) {
   const actual = (b && b.actual !== null && b.actual !== undefined && b.actual !== '') ? num(b.actual) : null;
   const c = ctx.cardMap[cardName] || {};
   const payDay = Math.min(num(c.pay_day) || 1, daysIn(m));
-  return ctx.memo[key] = { card: cardName, person: c.person, payAccount: c.pay_account, payDay, payDate: `${m}-${String(payDay).padStart(2, '0')}`, lump, prepaid, lumpNet: lump - prepaid, newInst, contInst, legacy, installment: newInst + contInst + legacy,
+  return ctx.memo[key] = { card: cardName, person: c.person, payAccount: c.pay_account, payDay, payDate: `${m}-${String(payDay).padStart(2, '0')}`, lump, prepaid, lumpNet: lump - prepaid, newInst, contInst, contPaid, legacy, installment: newInst + contInst + legacy,
     expected, actual, final: actual === null ? expected : actual, discount: actual === null ? null : expected - actual, issuerDiscount, note: b ? b.note : '',
     status: actual === null ? '대기' : (expected - actual < 0 ? '초과' : '확정') };
 }
@@ -140,7 +142,7 @@ export function monthSummary(ctx, m, today = todayStr()) {
   });
   const bills = ctx.cards.map(c => cardBill(ctx, m, c.name));
   const installment = sum(bills, b => b.installment);
-  const instBudget = sum(bills, b => b.contInst + b.legacy);
+  const instBudget = sum(bills, b => b.contInst + b.contPaid + b.legacy);
   const misc = sum(rowsM.filter(r => !r.category && !r.fixed), r => r.applied);
   const etc = cardCat(ctx, m, '기타'); const bankMisc = bankCat(ctx, m, '기타'), bankFamily = bankCat(ctx, m, '경조사·가족');
   const cardTotal = sum(rowsM, r => r.applied);
@@ -161,7 +163,7 @@ export function monthSummary(ctx, m, today = todayStr()) {
   const needTotal = sum(split, s => s.need);
   const mainStart = cf.start, mainEnd = cf.end, mainIncome = sum(incomes.filter(i => i.account === '모임통장'), i => i.amount);
   // 남는 돈(발생 기준): 카드는 갚는 달이 아니라 쓴 달의 비용. 할부는 매달 납입액(다음 달 청구분)을 이번 달 비용으로 본다.
-  const instNext = sum(ctx.cards, c => { const b = cardBill(ctx, addMonth(m, 1), c.name); return b.contInst + b.legacy; });
+  const instNext = sum(ctx.cards, c => { const b = cardBill(ctx, addMonth(m, 1), c.name); return b.contInst + b.contPaid + b.legacy; });
   const bankSpend = sum(ctx.bank.filter(b => b.tx_date.slice(0, 7) === m && bankGroup(b.category) === '지출' && b.category !== '고정'), b => num(b.withdrawal) - num(b.deposit));
   const open = m >= cur;
   const remain = !open ? { variable: 0, meal: 0, fixedCard: 0 } : { variable: sum(variable, v => Math.max(0, v.budget - v.actual)), meal: sum(persons, p => Math.max(0, al[p].cardBudget - al[p].used)), fixedCard: sum(fixedCard.filter(f => f.status === '대기'), f => num(f.budget)) };
@@ -335,8 +337,10 @@ export function cashFlow(ctx, m, today = todayStr()) {
   const hasEarly = incomesAt(master, m).some(i => i.early && i.account === MAIN);
   const earlySal = b => hasEarly && b.account === MAIN && b.category === '급여' && num(b.deposit) > 0 && Number(b.tx_date.slice(8)) >= 25;
   const prevM = addMonth(m, -1), carryRows = ctx.bank.filter(b => b.tx_date.slice(0, 7) === prevM && earlySal(b)), carry = sum(carryRows, b => b.deposit);
-  incomesAt(master, m).filter(i => i.account === MAIN && num(i.amount)).forEach(i => { if (i.early) { if (!carry && m >= cur) plan.push({ day: 1, label: `${i.name} (전월 말 입금 예정분)`, inn: num(i.amount), out: 0, person: i.person, kind: 'income', early: true }); } else plan.push({ day: Math.min(num(i.day) || 1, dim), label: `${i.name} 입금`, inn: num(i.amount), out: 0, person: i.person, kind: 'income' }); });
-  const lump = fixed.filter(f => !f.allowance && f.account !== MAIN && f.account !== '현금');
+  incomesAt(master, m).filter(i => i.account === MAIN && num(i.amount)).forEach(i => { const inn = num(i.deposit) || num(i.amount); if (i.early) { if (!carry && m >= cur) plan.push({ day: 1, label: `${i.name} (전월 말 입금 예정분)`, inn, out: 0, person: i.person, kind: 'income', early: true }); } else plan.push({ day: Math.min(num(i.day) || 1, dim), label: `${i.name} 입금`, inn, out: 0, person: i.person, kind: 'income' }); });
+  // 월급 일부를 본인 통장에 두고 나머지만 모임통장에 넣는 사람(수입의 '모임통장 입금액')은, 본인 통장 고정지출을 모임통장에서 또 보내지 않는다
+  const keeps = new Set(incomesAt(master, m).filter(i => num(i.deposit) && num(i.deposit) < num(i.amount)).map(i => `${i.person} 개인통장`));
+  const lump = fixed.filter(f => !f.allowance && f.account !== MAIN && f.account !== '현금' && !keeps.has(f.account));
   if (lump.length) plan.push({ day: fixedDay, label: '고정지출 일괄 출금 → 개인통장', inn: 0, out: sum(lump, f => f.transfer), kind: 'fixed', detail: lump.map(f => ({ name: f.name, amount: f.transfer, person: f.person })) });
   fixed.filter(f => !f.allowance && f.account === MAIN).forEach(f => plan.push({ day: Math.min(num(f.day) || 1, dim), label: f.name, inn: 0, out: f.transfer, person: f.person, kind: 'fixed' }));
   fixed.filter(f => f.allowance && f.account !== '현금').forEach(f => plan.push({ day: Math.min(num(f.day) || cardDay, dim), label: `${f.name} 이체`, inn: 0, out: f.transfer, person: f.person, kind: 'allow' }));
@@ -364,6 +368,14 @@ export function cashFlow(ctx, m, today = todayStr()) {
   const low = rows.reduce((a, r) => r.bal !== null && (a === null || r.bal < a) ? r.bal : a, start);
   let check = null; if (sync && sync.balance !== null && sync.balance !== undefined && sync.last_date && sync.last_date.slice(0, 7) === m) { const mine = syncedBalance(ctx, MAIN, sync); check = { date: sync.last_date, bank: num(sync.balance), mine, diff: mine - num(sync.balance), synced: sync.synced }; }
   return ctx.memo[key] = { month: m, start, end: bal, rows, covered, coveredDay, nextSalary, low, check, tracked, fixedDay, cardDay };
+}
+// 다음 달 말까지의 현금 시나리오: 지금 모임통장 잔액에서 정해진 입금·출금만 차례로 더하고 뺀다. 가장 적은 잔액 = 지금부터 더 쓸 수 있는 돈
+export function cashPlan(ctx, today = todayStr()) {
+  const cur = today.slice(0, 7), nx = addMonth(cur, 1), a = cashFlow(ctx, cur, today), b = cashFlow(ctx, nx, today); if (!a.tracked) return null;
+  const last = [...a.rows].reverse().find(r => r.actual); let bal = (last ? last.bal : a.start) + sum(b.rows.filter(r => r.actual), r => num(r.inn) - num(r.out)); const now = bal;
+  const rows = [...a.rows.map(r => ({ ...r, m: cur })), ...b.rows.map(r => ({ ...r, m: nx }))].filter(r => !r.actual).map(r => { bal += num(r.inn) - num(r.out); return { ...r, bal }; });
+  const low = rows.reduce((x, r) => Math.min(x, r.bal), now); const at = rows.find(r => r.bal === low) || null;
+  return { today, until: `${nx}-${String(daysIn(nx)).padStart(2, '0')}`, now, rows, low, at, end: bal, covered: a.covered, waiting: unsettled(ctx).reduce((x, r) => x + num(r.settle), 0) };
 }
 export const addDay = d => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
 
