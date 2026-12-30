@@ -150,9 +150,12 @@ public class NotifActivity extends Activity {
         u.add(root, u.heading("읽을 카드·통장 고르기", 22), 0); u.add(root, u.text("내가 쓰는 것만 켜 두세요.", 14, Ui.MUT, false), 6);
         LinearLayout a = u.add(root, u.box(Ui.WHITE, 16, 18, 16, 4), 16); u.add(a, u.heading("자동으로 들어가요", 16), 0); boolean first = true;
         for (Cards.Card c : Cards.ALL) if (c.ready) { toggle(a, c, first); first = false; }
-        LinearLayout p = u.add(root, u.box(Ui.WHITE, 16, 18, 16, 14), 16); u.add(p, u.heading("확인 중이에요", 16), 0); first = true;
-        for (Cards.Card c : Cards.ALL) if (!c.ready) { toggle(p, c, first); first = false; }
-        TextView n = u.add(p, u.text("켜 두면 알림 형식을 모아요. 자동 입력이 열릴 때까지는 카드사 파일로 올려 주세요.", 13.5f, 0xFF6B4200, false), 2); n.setBackground(u.round(Ui.WARN, 10)); n.setPadding(u.dp(13), u.dp(11), u.dp(13), u.dp(11));
+        boolean more = false; for (Cards.Card c : Cards.ALL) more |= !c.ready;
+        if (more) {
+            LinearLayout p = u.add(root, u.box(Ui.WHITE, 16, 18, 16, 14), 16); u.add(p, u.heading("확인 중이에요", 16), 0); first = true;
+            for (Cards.Card c : Cards.ALL) if (!c.ready) { toggle(p, c, first); first = false; }
+            TextView n = u.add(p, u.text("켜 두면 알림 형식을 모아요. 자동 입력이 열릴 때까지는 카드사 파일로 올려 주세요.", 13.5f, 0xFF6B4200, false), 2); n.setBackground(u.round(Ui.WARN, 10)); n.setPadding(u.dp(13), u.dp(11), u.dp(13), u.dp(11));
+        }
         u.add(root, u.text("토스는 모임통장 알림만 보내요. 개인 통장과 광고 알림은 저장하거나 보내지 않아요. 끈 카드의 알림도 마찬가지예요.", 13.5f, Ui.MUT, false), 16);
         root.addView(new View(this), new LinearLayout.LayoutParams(1, u.dp(16), 1f));
         u.add(root, u.solid("완료", Ui.BRAND, () -> go(MAIN)), 0);

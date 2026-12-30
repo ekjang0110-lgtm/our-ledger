@@ -22,6 +22,8 @@ adb shell input keyevent HOME; sleep 1; adb shell monkey -p $P -c android.intent
 tap "연결 시험 보내기"; sleep 3; shot 3_done; adb shell input keyevent BACK; sleep 1; shot 4_empty
 adb shell "cmd notification post -t 카드 a1 '[Web발신] 삼성1234승인 테*트 12,300원 일시불 12/28 18:11 예시상점 누적100,000원'"; sleep 4
 adb shell "cmd notification post -t 카드 a2 '[Web발신] 삼성1234취소 테*트 5,000원 일시불 12/28 18:20 예시카페'"; sleep 3
+adb shell "cmd notification post -t KB국민카드 k1 '[Web발신] KB국민카드1234 승인 32,000 원(일시불) 예시배달 고객명 홍*동님 승인시각 12/30 19:36 누적 100,000원'"; sleep 3
+adb shell "cmd notification post -t 현대카드 h1 '[Web발신] 현대 ZERO 해외승인 홍*동 USD 1.20 12/17 13:44 PAYPAL*EXAMPLE'"; sleep 3
 adb shell "cmd notification post -t 광고 a3 '카드와 무관한 알림'"; sleep 2
 adb shell "cmd notification post -t '123,000원 입금' b1 '홍길동 → 내 급여통장 모임통장'"; sleep 2
 adb shell "cmd notification post -t '입출금' b2 '1,000원 출금 | 내 급여통장 모임통장 → 김예시'"; sleep 2

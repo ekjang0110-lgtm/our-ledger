@@ -93,7 +93,7 @@ let appSeen = '';
 window.__appResume = async () => { if (!S.member || !S.data) return; await appLink(); const i = appInfo(), k = i ? `${i.key}|${i.listener}|${i.conn}` : ''; if (k !== appSeen && !isEditing()) { appSeen = k; render(); } };
 // 연결·권한이 풀렸으면 홈 위에 알린다
 function appBanner() { const i = appInfo(); if (!i || !i.shown || S.route !== 'home') return ''; const bad = !i.key || i.conn === 'auth' ? '카드 알림 연결이 풀렸어요' : !i.listener ? '카드 알림 권한이 꺼져 있어요' : ''; return bad ? `<button class="appwarn" data-act="alertsOpen"><b>${bad}</b><span>결제가 자동으로 안 들어와요. 눌러서 고치기 ›</span></button>` : ''; }
-function viewAlerts() { return sec('카드 알림', `<p>안드로이드용 가계부 앱을 설치하면 카드 결제와 토스 모임통장 입출금 알림이 자동으로 들어옵니다. 이 화면은 웹 브라우저라 알림을 읽을 수 없습니다.</p><p class="gtip"><b>읽을 수 있는 카드</b> 롯데카드, KB국민카드, 삼성카드(문자), 토스 모임통장. 현대카드는 확인 중이라 파일로 올려 주세요.</p><div class="row gap"><a class="btn" href="${APK}">안드로이드 앱 받기</a></div><p class="muted small">설치한 뒤 같은 이메일로 로그인하면 자동으로 연결됩니다.</p>`); }
+function viewAlerts() { return sec('카드 알림', `<p>안드로이드용 가계부 앱을 설치하면 카드 결제와 토스 모임통장 입출금 알림이 자동으로 들어옵니다. 이 화면은 웹 브라우저라 알림을 읽을 수 없습니다.</p><p class="gtip"><b>읽을 수 있는 카드</b> 롯데카드, KB국민카드(앱·문자), 현대카드(앱·문자), 삼성카드(문자), 토스 모임통장.</p><div class="row gap"><a class="btn" href="${APK}">안드로이드 앱 받기</a></div><p class="muted small">설치한 뒤 같은 이메일로 로그인하면 자동으로 연결됩니다.</p>`); }
 async function enter() {
   app.innerHTML = '<div class="boot">불러오는 중…</div>';
   try {
